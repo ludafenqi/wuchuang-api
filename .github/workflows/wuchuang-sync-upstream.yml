@@ -124,6 +124,7 @@ jobs:
           go build ./...
           (cd relaykit && go vet ./... && go build ./...)
           (cd tokenkit && go vet ./... && go build ./...)
+          (cd pluginkit && go vet ./... && go build ./...)
           make test
 
       - name: Verify footer and stored plugin pricing on three real databases
@@ -136,7 +137,7 @@ jobs:
           TEST_AUTH_REDIS_ADDR: '127.0.0.1:6379'
           PRICING_TEST_MYSQL_DSN: 'root:disposable-review-only@tcp(127.0.0.1:3306)/review?parseTime=true'
           PRICING_TEST_POSTGRES_DSN: 'host=127.0.0.1 port=5432 user=postgres password=disposable-review-only dbname=review sslmode=disable'
-        run: go test ./model -run 'TestFooter|^Test(AuthCacheIntegrityDatabaseMatrix|ModelPricingIssuesDatabaseMatrix|UnfinishedTaskQueriesDatabaseMatrix)$' -count=1 -v
+        run: go test ./model -run 'TestFooter|^Test(AuthCacheIntegrityDatabaseMatrix|ExactAccountEmailLookup|ModelPricingIssuesDatabaseMatrix|UnfinishedTaskQueriesDatabaseMatrix)$' -count=1 -v
 
       - name: Verify batch channel tag atomicity on three real databases
         if: github.event_name == 'pull_request' || steps.prepare.outputs.changed == 'true'

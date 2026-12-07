@@ -200,3 +200,24 @@ func TestSubscriptionDeltaValidationDoesNotOpenTransaction(t *testing.T) {
 	require.NoError(t, PostConsumeUserSubscriptionDelta(81, 0))
 	require.EqualError(t, PostConsumeUserSubscriptionDelta(0, 100), "invalid userSubscriptionId")
 }
+
+func TestSubscriptionSettlementAndAtomicRefund(t *testing.T) {
+	database := refundDatabase(t)
+	const subscriptionID = 81
+
+	require.ErrorContains(t, PostConsumeUserSubscriptionDelta(subscriptionID, 8000), "subscription used exceeds total")
+	applied, err := SettleUserSubscriptionDelta(subscriptionID, 8000)
+	require.NoError(t, err)
+	assert.EqualValues(t, 7000, applied)
+
+	var sub UserSubscription
+	require.NoError(t, database.First(&sub, subscriptionID).Error)
+	assert.EqualValues(t, 10000, sub.AmountUsed)
+
+	// The refund belongs to a separate reservation and may be retried.
+	for range 2 {
+		require.NoError(t, RefundSubscriptionPreConsume("refund-a"))
+	}
+	require.NoError(t, database.First(&sub, subscriptionID).Error)
+	assert.EqualValues(t, 9000, sub.AmountUsed)
+}
