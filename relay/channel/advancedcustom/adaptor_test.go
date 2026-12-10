@@ -471,6 +471,44 @@ func TestAdaptorMatchesGeminiIncomingPathTemplate(t *testing.T) {
 	}
 }
 
+func TestAdaptorForwardsNativeGeminiGenerateContent(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		stream  bool
+		action  string
+		wantAlt string
+	}{
+		{name: "buffered", action: "generateContent"},
+		{name: "stream", stream: true, action: "streamGenerateContent", wantAlt: "sse"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			adaptor := &Adaptor{}
+			info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
+				Routes: []dto.AdvancedCustomRoute{{
+					IncomingPath: "/v1beta/models/{model}:generateContent",
+					UpstreamPath: "https://upstream.example/v1beta/models/{model}:generateContent?existing=1",
+					Converter:    relayconvert.ConverterNone,
+				}},
+			})
+			info.RelayFormat = types.RelayFormatGemini
+			info.RelayMode = relayconstant.RelayModeGemini
+			info.OriginModelName = "gemini-client"
+			info.UpstreamModelName = "gemini-upstream"
+			info.RequestURLPath = "/v1beta/models/gemini-client:" + tc.action
+			info.IsStream = tc.stream
+
+			requestURL, err := adaptor.GetRequestURL(info)
+			require.NoError(t, err)
+			parsedURL, err := url.Parse(requestURL)
+			require.NoError(t, err)
+			assert.Equal(t, "/v1beta/models/gemini-upstream:"+tc.action, parsedURL.Path)
+			assert.Equal(t, tc.wantAlt, parsedURL.Query().Get("alt"))
+			assert.Equal(t, "1", parsedURL.Query().Get("existing"))
+			assert.Equal(t, tc.stream, info.DisablePing)
+		})
+	}
+}
+
 func TestAdaptorBuildModelListRequestUsesConfiguredRouteAuth(t *testing.T) {
 	adaptor := &Adaptor{}
 	info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
