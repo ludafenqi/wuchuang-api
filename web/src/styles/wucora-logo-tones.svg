@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+  <!-- CSS filters for the existing opaque light-backed WuCora brand images.
+       Inverse luminance restores transparency without changing their shape. -->
+  <defs>
+    <filter id="light" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix"
+        values="0 0 0 0 0.216
+                0 0 0 0 0.337
+                0 0 0 0 0.302
+                -0.3614 -1.2158 -0.1227 0 1.7" result="tone"/>
+      <feComposite in="tone" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="dark" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix"
+        values="0 0 0 0 0.741
+                0 0 0 0 0.800
+                0 0 0 0 0.741
+                -0.3614 -1.2158 -0.1227 0 1.7" result="tone"/>
+      <feComposite in="tone" in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+</svg>

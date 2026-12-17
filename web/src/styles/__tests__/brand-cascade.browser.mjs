@@ -66,7 +66,8 @@ try {
     </div>
     <div class="wcai-hero"><button id="primary" data-slot="button" class="bg-primary ring-ring/50 focus-visible:ring-3">Get started</button></div>
     <div class="wcai-public wcai-pricing"><input id="search" type="text" class="ring-ring/50 focus-visible:ring-3" aria-label="Search"></div>
-    <div class="wcai-auth"><div class="wcai-auth-panel">
+    <div class="wucora-landing"><div class="wucora-hero"><div class="wucora-aperture"></div></div></div>
+    <div class="wcai-auth"><aside class="wcai-auth-story"></aside><div class="wcai-auth-panel">
       <input id="auth-input" data-slot="form-control" class="border-input border h-8 focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Username">
       <input id="invalid-input" data-slot="input" aria-invalid="true" class="border border-input aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20" aria-label="Invalid username">
       <input id="disabled-input" data-slot="input" disabled class="disabled:opacity-50" aria-label="Disabled username">
@@ -105,7 +106,13 @@ try {
         authInput.focus({ focusVisible: true });
         const authFocus = authInput.matches(':focus-visible') && getComputedStyle(authInput).boxShadow !== 'none';
         authInput.blur();
-        results.push({ mode, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
+        const layers = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo).backgroundImage;
+        const painting = selector => layers(selector).split('url(').slice(1).map(value => value.split(')')[0]);
+        const homePainting = painting('.wucora-landing');
+        const authPainting = painting('.wcai-auth');
+        const sharedPainting = homePainting.length === 1 && authPainting.length === 1 && homePainting[0] === authPainting[0];
+        const transparentSections = layers('.wucora-hero') === 'none' && getComputedStyle(document.querySelector('.wucora-aperture'), '::before').content === 'none' && layers('.wcai-auth-story') === 'none';
+        results.push({ mode, sharedPainting, transparentSections, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
       }
       document.getElementById('results').textContent = JSON.stringify(results);
     });</script></body></html>`
@@ -134,6 +141,14 @@ try {
   assert.ok(output, 'Chrome did not return stylesheet regression results')
   const results = JSON.parse(output)
   for (const result of results) {
+    assert.ok(
+      result.sharedPainting,
+      `${result.mode}: home and auth must paint the same backdrop once per page`
+    )
+    assert.ok(
+      result.transparentSections,
+      `${result.mode}: hero and auth story must let the page backdrop show through`
+    )
     assert.ok(
       result.warningRing,
       `${result.mode}: dangerous account action must retain its distinct warning ring`
@@ -175,7 +190,7 @@ try {
       `${result.mode}: pricing search shadow must retain its keyboard focus ring`
     )
   }
-  process.stdout.write(`${JSON.stringify({ checks: results, total: 20 })}\n`)
+  process.stdout.write(`${JSON.stringify({ checks: results, total: 24 })}\n`)
 } finally {
   const resolved = resolve(temporary)
   assert.ok(

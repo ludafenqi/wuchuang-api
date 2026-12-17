@@ -22,6 +22,10 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const theme = readFileSync(resolve(import.meta.dirname, '../theme.css'), 'utf8')
+const oil = readFileSync(
+  resolve(import.meta.dirname, '../oil-painting.css'),
+  'utf8'
+)
 
 function luminance(hex: string): number {
   const components = hex.match(/[a-f\d]{2}/gi)
@@ -35,39 +39,43 @@ function luminance(hex: string): number {
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
 }
 
-describe.each([':root', '.dark'])(
-  '%s brand palette readability',
-  (selector) => {
-    const block = theme.slice(theme.indexOf(`${selector} {`)).split('}')[0]
-    const colors = Object.fromEntries(
-      [...block.matchAll(/--([\w-]+):\s*(#[a-f\d]{6});/gi)].map((match) => [
-        match[1],
-        match[2],
-      ])
-    )
+describe.each([
+  ['legacy light', theme, ':root'],
+  ['legacy dark', theme, '.dark'],
+  ['Monet light', oil, ':root'],
+  ['Monet dark', oil, ':root.dark'],
+])('%s palette readability', (_, stylesheet, selector) => {
+  const block = stylesheet
+    .slice(stylesheet.indexOf(`${selector} {`))
+    .split('}')[0]
+  const colors = Object.fromEntries(
+    [...block.matchAll(/--([\w-]+):\s*(#[a-f\d]{6});/gi)].map((match) => [
+      match[1],
+      match[2],
+    ])
+  )
 
-    it.each([
-      ['foreground', 'background'],
-      ['card-foreground', 'card'],
-      ['popover-foreground', 'popover'],
-      ['primary-foreground', 'primary'],
-      ['secondary-foreground', 'secondary'],
-      ['muted-foreground', 'muted'],
-      ['muted-foreground', 'card'],
-      ['sidebar-foreground', 'sidebar'],
-    ])(
-      'keeps %s readable on %s for normal-size text',
-      (foreground, background) => {
-        expect(colors[foreground]).toBeDefined()
-        expect(colors[background]).toBeDefined()
-        const values = [
-          luminance(colors[foreground]),
-          luminance(colors[background]),
-        ]
-        const contrast =
-          (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05)
-        expect(contrast).toBeGreaterThanOrEqual(4.5)
-      }
-    )
-  }
-)
+  it.each([
+    ['foreground', 'background'],
+    ['card-foreground', 'card'],
+    ['popover-foreground', 'popover'],
+    ['primary-foreground', 'primary'],
+    ['secondary-foreground', 'secondary'],
+    ['muted-foreground', 'muted'],
+    ['muted-foreground', 'card'],
+    ['sidebar-foreground', 'sidebar'],
+  ])(
+    'keeps %s readable on %s for normal-size text',
+    (foreground, background) => {
+      expect(colors[foreground]).toBeDefined()
+      expect(colors[background]).toBeDefined()
+      const values = [
+        luminance(colors[foreground]),
+        luminance(colors[background]),
+      ]
+      const contrast =
+        (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05)
+      expect(contrast).toBeGreaterThanOrEqual(4.5)
+    }
+  )
+})

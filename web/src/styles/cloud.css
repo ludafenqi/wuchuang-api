@@ -106,7 +106,10 @@ For commercial licensing, please contact support@quantumnous.com
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
   font-weight: 600;
-  box-shadow: inset 3px 0 var(--sidebar-primary);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 transparent),
+    var(--tw-ring-shadow, 0 0 transparent),
+    inset 3px 0 var(--sidebar-primary);
 }
 
 .wcai-console [data-collapsible='icon'] [data-slot='sidebar-group'] {
