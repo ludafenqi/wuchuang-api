@@ -71,7 +71,7 @@ func RelayPanicRecover() gin.HandlerFunc {
 					panic(http.ErrAbortHandler)
 				}
 				c.Header("Content-Type", "application/json; charset=utf-8")
-				message := "Internal server error. Please submit a issue here: https://github.com/Calcium-Ion/new-api"
+				message := "Internal server error. Please submit an issue here: https://github.com/Calcium-Ion/new-api"
 				if translationsReady {
 					// Recovery may follow a database/cache panic. Use only the
 					// already-loaded settings and header; never lazy-load the user.

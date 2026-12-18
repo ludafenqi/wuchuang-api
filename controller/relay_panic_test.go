@@ -50,6 +50,7 @@ type relaySecretPanic struct{ formatted *atomic.Bool }
 
 func (e relaySecretPanic) Error() string { e.formatted.Store(true); return "ROUND8_PANIC_SECRET" }
 
+// Panic accounting scenarios opt out of asynchronous wallet reminders.
 func relayPanicDatabase(t *testing.T) *gorm.DB {
 	t.Helper()
 	dsn, engine := os.Getenv("TEST_RELAY_PANIC_SQL_DSN"), "sqlite"
@@ -161,7 +162,7 @@ func TestRelayPanicPreservesAccounting(t *testing.T) {
 			router := gin.New()
 			router.Use(middleware.RelayPanicRecover(), middleware.RequestId())
 			router.POST("/v1/chat/completions", func(c *gin.Context) {
-				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "round8 fixture", "base_url": "http://fixture.invalid", "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only"}} {
+				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "round8 fixture", "base_url": "http://fixture.invalid", "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only", QuotaWarningEnabled: common.GetPointer(false)}} {
 					c.Set(key, value)
 				}
 				service.GetChannelConstraints(c).AddPin(dto.ChannelPin{ChannelId: 82, Source: dto.PinSourceOriginTask, Rank: dto.PinRankOriginTask, RetryMode: dto.PinRetrySameChannel})
@@ -290,7 +291,7 @@ func TestRelayStreamPanicPreservesUsageSettlement(t *testing.T) {
 			router := gin.New()
 			router.Use(middleware.RelayPanicRecover(), middleware.RequestId())
 			router.POST("/v1/chat/completions", func(c *gin.Context) {
-				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "round8 fixture", "base_url": "http://fixture.invalid", "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only"}} {
+				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "round8 fixture", "base_url": "http://fixture.invalid", "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only", QuotaWarningEnabled: common.GetPointer(false)}} {
 					c.Set(key, value)
 				}
 				if failure {
@@ -437,7 +438,7 @@ func TestRealtimePanicPreservesActualAccounting(t *testing.T) {
 			engine.Use(middleware.RelayPanicRecover(), middleware.RequestId())
 			engine.GET("/v1/realtime", func(c *gin.Context) {
 				defer close(finished)
-				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "round11 fixture", "base_url": upstream.URL, "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only"}} {
+				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "round11 fixture", "base_url": upstream.URL, "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only", QuotaWarningEnabled: common.GetPointer(false)}} {
 					c.Set(key, value)
 				}
 				service.GetChannelConstraints(c).AddPin(dto.ChannelPin{ChannelId: 82, Source: dto.PinSourceOriginTask, Rank: dto.PinRankOriginTask, RetryMode: dto.PinRetrySameChannel})
@@ -597,7 +598,7 @@ func TestKeepAlivePanicPreservesReservationBoundary(t *testing.T) {
 					<-faulted
 					stop()
 				}
-				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "fixture", "base_url": upstream.URL, "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only"}} {
+				for key, value := range map[string]any{"id": 82, "token_id": 82, "token_key": "ROUND8_TOKEN_SECRET", "group": "default", "user_group": "default", "original_model": "round8-panic-model", "channel_id": 82, "channel_type": constant.ChannelTypeOpenAI, "channel_name": "fixture", "base_url": upstream.URL, "channel_key": "ROUND8_CHANNEL_SECRET", "token_quota": 10000, "user_setting": kitdto.UserSetting{BillingPreference: "wallet_only", QuotaWarningEnabled: common.GetPointer(false)}} {
 					c.Set(key, value)
 				}
 				service.GetChannelConstraints(c).AddPin(dto.ChannelPin{ChannelId: 82, Source: dto.PinSourceOriginTask, Rank: dto.PinRankOriginTask, RetryMode: dto.PinRetrySameChannel})

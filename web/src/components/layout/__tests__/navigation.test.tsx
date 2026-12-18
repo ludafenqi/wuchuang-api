@@ -29,6 +29,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   Sidebar,
+  SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar'
@@ -128,20 +129,22 @@ describe('workspace navigation', () => {
 
   it('keeps long page titles, descriptions and actions available in fixed-content pages', async () => {
     await renderRoute(() => (
-      <SectionPageLayout fixedContent stackActionsOnMobile>
-        <SectionPageLayout.Title>
-          A long workspace title with a model version suffix
-        </SectionPageLayout.Title>
-        <SectionPageLayout.Description>
-          Page context
-        </SectionPageLayout.Description>
-        <SectionPageLayout.Actions>
-          <button type='button'>Create</button>
-        </SectionPageLayout.Actions>
-        <SectionPageLayout.Content>
-          <p>Table content</p>
-        </SectionPageLayout.Content>
-      </SectionPageLayout>
+      <SidebarInset id='content'>
+        <SectionPageLayout fixedContent stackActionsOnMobile>
+          <SectionPageLayout.Title>
+            A long workspace title with a model version suffix
+          </SectionPageLayout.Title>
+          <SectionPageLayout.Description>
+            Page context
+          </SectionPageLayout.Description>
+          <SectionPageLayout.Actions>
+            <button type='button'>Create</button>
+          </SectionPageLayout.Actions>
+          <SectionPageLayout.Content>
+            <p>Table content</p>
+          </SectionPageLayout.Content>
+        </SectionPageLayout>
+      </SidebarInset>
     ))
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       'A long workspace title with a model version suffix'
