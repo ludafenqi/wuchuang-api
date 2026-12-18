@@ -428,27 +428,33 @@ try {
             `Homepage description contrast: ${description}`
           )
           assert.ok(action >= 4.5, `Homepage action contrast: ${action}`)
-          const art = await page
-            .locator('.wucora-aperture')
-            .evaluate(async (frame) => {
-              const style = getComputedStyle(frame, '::before')
-              const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
-              if (
-                !url ||
-                new URL(url, location.href).origin !== location.origin
-              ) {
-                return false
-              }
-              const painting = new Image()
-              painting.src = url
-              await painting.decode()
-              return (
-                painting.naturalWidth >= 400 && style.borderRadius === '0px'
-              )
-            })
+        }
+        if (route === '/' || route === '/sign-in') {
+          const surface = route === '/' ? '.wucora-landing' : '.wcai-auth'
+          const art = await page.locator(surface).evaluate(async (element) => {
+            const style = getComputedStyle(element)
+            const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+            if (!url) return false
+
+            const asset = new URL(url, location.href)
+            if (
+              asset.origin !== location.origin ||
+              !/\/monet-sunrise[^/]*\.webp$/.test(asset.pathname)
+            ) {
+              return false
+            }
+
+            const painting = new Image()
+            painting.src = asset.href
+            await painting.decode()
+            return (
+              painting.naturalWidth >= 400 &&
+              style.backgroundSize.split(',').at(-1)?.trim() === 'cover'
+            )
+          })
           assert.ok(
             art,
-            'The framed oil painting is decoded from a local asset'
+            `${route} uses the local oil painting as a page background`
           )
         }
         if (route === '/pricing') {

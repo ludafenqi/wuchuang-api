@@ -39,7 +39,7 @@ export function AuthLayout(props: AuthLayoutProps) {
       <div className='wcai-auth-brand absolute top-6 left-5 z-10 max-w-[60%] min-w-0 sm:top-8 sm:left-10'>
         <SystemBrand variant='inline' />
       </div>
-      <div className='absolute top-6 right-5 z-10 flex items-center gap-2 sm:top-8 sm:right-10'>
+      <div className='wcai-auth-toolbar absolute top-6 right-5 z-10 flex items-center gap-2 sm:top-8 sm:right-10'>
         <LanguageSwitcher />
         <ThemeSwitch />
       </div>
