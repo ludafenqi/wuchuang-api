@@ -63,37 +63,26 @@ For commercial licensing, please contact support@quantumnous.com
   --sidebar-ring: var(--ring);
   --skeleton-base: #dde2d7;
   --skeleton-highlight: #edf0e6;
-  --oil-thread: #53646407;
-  --oil-thread-highlight: #fffcf430;
   --oil-frame-edge: #90a397;
   --oil-frame-light: #e7ede1;
   --oil-shadow: #344b4230;
   --oil-night: #3c5753;
-  --oil-night-surface: #344d4a;
   --oil-night-text: #eff1e4;
   --oil-night-muted: #d7e4d9;
-  --oil-night-line: #8b9c90;
-  --oil-night-code: #b9d2c5;
   --oil-art: url('./monet-sunrise.webp');
 
-  --oil-weave:
-    repeating-linear-gradient(
-      0deg,
-      var(--oil-thread) 0 1px,
-      transparent 1px 4px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      var(--oil-thread-highlight) 0 1px,
-      transparent 1px 5px
-    );
   --oil-wallpaper-wash: 8%;
+  --oil-landing-wash: 57%;
+  --oil-landing-nav-wash: 34%;
+  --oil-landing-menu-wash: 67%;
+  --oil-landing-ink: #102724;
   --oil-data-wash: 83%;
+  --oil-section-opacity: 57%;
+  --oil-module-opacity: 60%;
+  --oil-overlay-opacity: 91%;
   --oil-auth-veil: 62%;
-  --oil-heading-accent: #52675d;
   --oil-glass-panel: color-mix(in srgb, var(--card) 66%, transparent);
   --oil-glass-toolbar: color-mix(in srgb, var(--card) 44%, transparent);
-  --oil-glass-tile: color-mix(in srgb, var(--card) 60%, transparent);
   --oil-glass-edge: color-mix(in srgb, var(--border) 74%, transparent);
   --oil-submit: #496a62;
   --oil-submit-text: #f2f3e9;
@@ -145,30 +134,43 @@ For commercial licensing, please contact support@quantumnous.com
   --sidebar-ring: var(--ring);
   --skeleton-base: #3b514b;
   --skeleton-highlight: #4b6257;
-  --oil-thread: #00000012;
-  --oil-thread-highlight: #ffffff06;
   --oil-frame-edge: #8d9e91;
   --oil-frame-light: #d7dfd21a;
   --oil-shadow: #182f2c66;
   --oil-night: #2e4845;
-  --oil-night-surface: #3c5550;
   --oil-night-text: #e7edde;
   --oil-night-muted: #c8d9cc;
-  --oil-night-line: #90a298;
-  --oil-night-code: #c6ddcc;
 
   --oil-wallpaper-wash: 22%;
-  --oil-data-wash: 83%;
+  --oil-landing-wash: 63%;
+  --oil-landing-nav-wash: 44%;
+  --oil-landing-menu-wash: 76%;
+  --oil-landing-ink: #f4f6e9;
+  --oil-data-wash: 74%;
+  --oil-section-opacity: 68%;
+  --oil-module-opacity: 68%;
+  --oil-overlay-opacity: 94%;
   --oil-auth-veil: 80%;
-  --oil-heading-accent: #b9c9b8;
   --oil-glass-panel: color-mix(in srgb, var(--card) 72%, transparent);
   --oil-glass-toolbar: color-mix(in srgb, var(--card) 52%, transparent);
-  --oil-glass-tile: color-mix(in srgb, var(--card) 66%, transparent);
   --oil-submit: #819a88;
   --oil-submit-text: #192f28;
 }
 
 body {
+  --oil-section-veil: color-mix(
+    in srgb, var(--background) var(--oil-section-opacity), transparent
+  );
+  --oil-module-surface: color-mix(
+    in srgb, var(--card) var(--oil-module-opacity), transparent
+  );
+  --oil-overlay-surface: color-mix(
+    in srgb, var(--popover) var(--oil-overlay-opacity), transparent
+  );
+  --oil-overlay-blur: blur(12px);
+  --oil-landing-nav-surface: color-mix(
+    in srgb, var(--background) var(--oil-landing-nav-wash), transparent
+  );
   --dashboard-chart-2: var(--chart-2);
 }
 
@@ -177,13 +179,14 @@ body {
 }
 
 [data-theme-preset] {
-  --oil-heading-accent: var(--muted-foreground);
   --oil-submit: var(--primary);
   --oil-submit-text: var(--primary-foreground);
 }
 
 /* The page paints once, under navigation and content. */
-:is(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth) {
+:is(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth),
+#root:where(:not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))) {
+  min-height: 100svh;
   --oil-wash: color-mix(
     in srgb,
     var(--background) var(--oil-wallpaper-wash),
@@ -198,8 +201,8 @@ body {
   background-attachment: fixed;
 }
 
-/* Feather the backdrop behind the introductory copy. */
-:is(.wucora-landing, .wcai-auth) {
+/* Feather the backdrop behind the authentication form. */
+.wcai-auth {
   --oil-story-veil: color-mix(
     in srgb,
     var(--background) var(--oil-auth-veil),
@@ -236,7 +239,7 @@ body {
 }
 
 .wucora-hero h1 em {
-  color: var(--oil-heading-accent);
+  color: var(--home-accent);
   font-style: italic;
 }
 
@@ -267,25 +270,26 @@ body {
 }
 
 .wucora-landing {
-  --home-soft: var(--muted);
-  --home-night: var(--oil-night);
-  --home-night-text: var(--oil-night-text);
-  --home-night-muted: var(--oil-night-muted);
+  --oil-wallpaper-wash: var(--oil-landing-wash);
+  --home-ink: color-mix(in srgb, var(--foreground) 49%, var(--oil-landing-ink));
+  --home-accent: color-mix(in srgb, var(--primary) 34%, var(--home-ink));
+  --home-soft: color-mix(in srgb, var(--card) 25%, transparent);
+  --home-line: color-mix(in srgb, var(--home-ink) 23%, transparent);
+  color: var(--home-ink);
 }
 
-.wucora-integration {
-  --border: var(--oil-night-line);
-  --input: var(--oil-night-line);
-  --accent: var(--oil-night-surface);
+.wucora-landing :is(.text-muted-foreground, .wucora-eyebrow) {
+  color: var(--home-ink);
 }
 
 .wucora-connection-panel {
-  border-color: var(--oil-night-line);
-  background: var(--oil-night-surface);
+  border-color: var(--home-line);
+  background: var(--home-soft);
+  box-shadow: none;
 }
 
 .wucora-connection-panel pre {
-  background: color-mix(in srgb, var(--oil-night) 76%, #121510);
+  background: transparent;
 }
 
 /* Home uses the page wallpaper and no additional image layer. */
@@ -295,21 +299,17 @@ body {
 
 .wucora-hero > .wucora-container > .wucora-eyebrow {
   width: fit-content;
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  border-radius: 999px;
-  box-shadow: 0 0 0 7px color-mix(in srgb, var(--card) 82%, transparent);
+  color: var(--home-ink);
 }
 
 .wucora-hero-description {
-  color: var(--foreground);
+  color: var(--home-ink);
 }
 
 :is(.wucora-aperture-core, .wucora-orbit-node) {
   border-radius: 12px;
   border-color: color-mix(in srgb, var(--oil-frame-edge) 55%, var(--border));
-  background: var(--oil-glass-tile);
-  backdrop-filter: blur(8px);
+  background: var(--home-soft);
   box-shadow: 0 8px 18px -14px var(--oil-shadow);
 }
 
@@ -319,35 +319,41 @@ body {
   left: 50%;
   transform: translateX(-50%);
   padding: 3px 10px;
-  color: var(--foreground);
-  background: var(--oil-glass-tile);
-  backdrop-filter: blur(8px);
+  color: var(--home-ink);
+  background: transparent;
   border: 1px solid var(--oil-glass-edge);
   border-radius: 999px;
-  box-shadow: var(--oil-frame-shadow);
-}
-
-.wucora-section-index {
-  background: var(--oil-glass-panel);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--oil-frame-shadow);
-}
-
-:is(.wucora-discovery, .wucora-workspace, .wucora-start) {
-  background-color: color-mix(in srgb, var(--card) 91%, transparent);
   box-shadow: none;
-  border-radius: var(--radius-xl);
 }
 
-.wucora-integration {
-  background-color: color-mix(in srgb, var(--oil-night) 92%, transparent);
+/* The painting remains a single plane from the hero to the footer. */
+:is(
+  .wucora-section-index,
+  .wucora-discovery,
+  .wucora-integration,
+  .wucora-workspace,
+  .wucora-start,
+  .wucora-landing .wucora-home-footer > footer
+) {
+  background: transparent;
 }
 
-/* Dense data pages keep a stronger wash over the same image and retain
-   solid data, chart and input surfaces. The underlying painting stays fixed. */
-:is(.wcai-console, .wcai-public:not(.wucora-landing)) {
+:is(.wucora-discovery, .wucora-workspace) {
+  border-top: 1px solid var(--home-line);
+}
+
+.wucora-start {
+  border-width: 1px 0;
+  border-radius: 0;
+}
+
+.wucora-integration-grid {
+  border-top: 1px solid var(--home-line);
+}
+
+/* The page wash carries the picture through the gaps between data surfaces. */
+:is(.wcai-console, .wcai-public:not(.wucora-landing)),
+#root:where(:not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))) {
   --oil-wallpaper-wash: var(--oil-data-wash);
 }
 
@@ -356,7 +362,7 @@ body {
 }
 
 :is([data-slot='sidebar-inner'], [data-slot='sidebar'][data-mobile='true']) {
-  background: color-mix(in srgb, var(--sidebar) 84%, transparent);
+  background: color-mix(in srgb, var(--sidebar) 73%, transparent);
 }
 
 :is(
@@ -368,10 +374,71 @@ body {
   backdrop-filter: blur(8px);
 }
 
+:where(.wcai-public:not(.wucora-landing), .wcai-console) footer[data-layout].bg-background {
+  background: var(--oil-section-veil);
+}
+
+:where(.wcai-public:not(.wucora-landing), .wcai-console) footer[data-layout].bg-muted {
+  background: color-mix(in srgb, var(--muted) 72%, transparent);
+}
+
+:where(.wcai-public:not(.wucora-landing), .wcai-console) footer[data-layout].bg-accent {
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+}
+
+@layer utilities {
+  :where(#root) .bg-card:where(:not(a, button, [role='button'])) {
+    background-color: var(--oil-module-surface);
+  }
+}
+
+:is(.wcai-model-header, .wcai-model-rates) {
+  background-color: var(--oil-module-surface);
+}
+
+/* A table inside a tinted panel shares that panel's surface. */
+:where(.wcai-public, .wcai-console) {
+  --oil-table-surface: color-mix(in srgb, var(--background) 27%, transparent);
+  --table-header: color-mix(in srgb, var(--muted) 65%, var(--card));
+  --table-header-hover: color-mix(in srgb, var(--muted) 83%, var(--card));
+}
+
+:where(.wcai-public, .wcai-console) .bg-card:has([data-slot='table']),
+:where(.wcai-public, .wcai-console)
+  [data-slot='table-container']:not(:where(.bg-card *)) {
+  background-color: var(--oil-table-surface);
+}
+
+.wcai-page-footer {
+  background-color: var(--oil-module-surface);
+}
+
+.wcai-model-tabs {
+  background-color: var(--oil-module-surface);
+  backdrop-filter: blur(8px);
+}
+
+/* Menus and dialogs are portaled outside the page shell. */
+:is(
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='sheet-content'],
+  [data-slot='drawer-content'],
+  [data-slot='popover-content'],
+  [data-slot='hover-card-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='select-content'],
+  [data-slot='combobox-content']
+) {
+  background-color: var(--oil-overlay-surface);
+  backdrop-filter: var(--oil-overlay-blur);
+}
+
 .wcai-credit {
   --wcai-brand-deep: var(--oil-night);
   --muted-foreground: var(--oil-night-muted);
-  background: var(--oil-night);
+  background: color-mix(in srgb, var(--oil-night) 83%, transparent);
 }
 
 .wcai-credit [data-slot='button'] {
@@ -438,10 +505,33 @@ body {
 }
 
 .wucora-landing-header .wucora-nav-frame {
-  background: var(--oil-glass-panel);
-  border-color: var(--oil-glass-edge);
-  backdrop-filter: blur(12px) saturate(85%);
-  box-shadow: 0 8px 24px -18px var(--oil-shadow);
+  background: var(--oil-landing-nav-surface);
+  border: 0;
+  border-bottom: 1px solid var(--home-line);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: blur(5px);
+}
+
+/* The full-screen menu keeps the painting while covering the page controls. */
+[data-slot='sheet-content'].wucora-mobile-nav {
+  --oil-menu-veil: color-mix(
+    in srgb, var(--background) var(--oil-landing-menu-wash), transparent
+  );
+  background-color: var(--background);
+  background-image:
+    linear-gradient(var(--oil-menu-veil), var(--oil-menu-veil)), var(--oil-art);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  backdrop-filter: none;
+}
+
+@layer utilities {
+  :where(.wucora-landing) [data-slot='button'].bg-card {
+    background-color: var(--home-soft);
+  }
 }
 
 .wcai-auth-panel
@@ -509,10 +599,6 @@ img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
   }
 }
 
-:is([data-slot='sidebar-inner'], [data-slot='sidebar'][data-mobile='true']) {
-  background-image: var(--oil-weave);
-}
-
 :is([data-slot='input'], [data-slot='textarea'], [data-slot='input-group']) {
   box-shadow: inset 0 1px 2px var(--oil-shadow);
 }
@@ -536,16 +622,6 @@ img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
 }
 
 @media (max-width: 639px) {
-  .wucora-landing {
-    background-image:
-      radial-gradient(
-        ellipse 100% 52% at 32% 28%,
-        var(--oil-story-veil) 36%,
-        transparent
-      ),
-      linear-gradient(var(--oil-wash), var(--oil-wash)), var(--oil-art);
-  }
-
   .wcai-auth {
     background-image:
       linear-gradient(var(--oil-wash), var(--oil-wash)), var(--oil-art);
@@ -566,11 +642,21 @@ img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
 
 @media (forced-colors: active) {
   :root {
-    --oil-weave: none;
     --oil-frame-shadow: 0 0 transparent;
   }
 
-  :is(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth) {
+  body {
+    --oil-section-veil: Canvas;
+    --oil-module-surface: Canvas;
+    --oil-overlay-surface: Canvas;
+    --oil-overlay-blur: none;
+    --oil-landing-nav-surface: Canvas;
+  }
+
+  :is(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth),
+  #root:where(:not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))),
+  :is(.wucora-discovery, .wucora-integration, .wucora-workspace, .wucora-start),
+  [data-slot='sheet-content'].wucora-mobile-nav {
     background-image: none;
     background-color: Canvas;
   }
@@ -590,6 +676,7 @@ img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
     .wcai-auth-brand,
     .wcai-language-menu,
     .wucora-nav-frame,
+    .wucora-mobile-nav,
     .wucora-aperture-core,
     .wucora-orbit-node
   ) {

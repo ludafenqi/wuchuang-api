@@ -353,7 +353,13 @@ export function PublicHeader(props: PublicHeaderProps) {
 
       {/* Mobile full-screen overlay */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side='right' className='w-full sm:max-w-sm'>
+        <SheetContent
+          side='right'
+          className={cn(
+            'w-full sm:max-w-sm',
+            props.variant === 'landing' && 'wucora-mobile-nav'
+          )}
+        >
           <SheetHeader>
             <SheetTitle>{t('Navigation')}</SheetTitle>
           </SheetHeader>
