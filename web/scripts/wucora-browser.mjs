@@ -429,37 +429,29 @@ try {
           )
           assert.ok(action >= 4.5, `Homepage action contrast: ${action}`)
         }
-        if (route === '/' || route === '/sign-in') {
+        if (['/', '/sign-in', '/sign-up'].includes(route)) {
           const surface = route === '/' ? '.wucora-landing' : '.wcai-auth'
-          const assetPattern =
-            route === '/'
-              ? 'console-sunset[^/]*[.]jpg$'
-              : 'monet-sunrise[^/]*[.]webp$'
-          const art = await page
-            .locator(surface)
-            .evaluate(async (element, pattern) => {
-              const style = getComputedStyle(element)
-              const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
-              if (!url) return false
+          const art = await page.locator(surface).evaluate(async (element) => {
+            const style = getComputedStyle(element)
+            const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+            if (!url) return false
 
-              const asset = new URL(url, location.href)
-              if (
-                asset.origin !== location.origin ||
-                !new RegExp(pattern).test(
-                  asset.pathname.split('/').at(-1) ?? ''
-                )
-              ) {
-                return false
-              }
+            const asset = new URL(url, location.href)
+            if (
+              asset.origin !== location.origin ||
+              !/\/console-sunset[^/]*\.jpg$/.test(asset.pathname)
+            ) {
+              return false
+            }
 
-              const painting = new Image()
-              painting.src = asset.href
-              await painting.decode()
-              return (
-                painting.naturalWidth >= 400 &&
-                style.backgroundSize.split(',').at(-1)?.trim() === 'cover'
-              )
-            }, assetPattern)
+            const painting = new Image()
+            painting.src = asset.href
+            await painting.decode()
+            return (
+              painting.naturalWidth >= 400 &&
+              style.backgroundSize.split(',').at(-1)?.trim() === 'cover'
+            )
+          })
           assert.ok(
             art,
             `${route} uses the expected local artwork as a page background`
