@@ -77,6 +77,11 @@ For commercial licensing, please contact support@quantumnous.com
   --oil-landing-menu-wash: 67%;
   --oil-landing-ink: #102724;
   --oil-data-wash: 83%;
+  --oil-console-wash: 56%;
+  --oil-console-panel-opacity: 42%;
+  --oil-console-chrome-opacity: 32%;
+  --oil-console-sidebar-opacity: 45%;
+  --oil-console-ink: #102724;
   --oil-section-opacity: 57%;
   --oil-module-opacity: 60%;
   --oil-overlay-opacity: 91%;
@@ -147,6 +152,11 @@ For commercial licensing, please contact support@quantumnous.com
   --oil-landing-menu-wash: 76%;
   --oil-landing-ink: #f4f6e9;
   --oil-data-wash: 74%;
+  --oil-console-wash: 58%;
+  --oil-console-panel-opacity: 50%;
+  --oil-console-chrome-opacity: 40%;
+  --oil-console-sidebar-opacity: 51%;
+  --oil-console-ink: #f4f6e9;
   --oil-section-opacity: 68%;
   --oil-module-opacity: 68%;
   --oil-overlay-opacity: 94%;
@@ -178,6 +188,16 @@ body {
     in srgb,
     var(--background) var(--oil-landing-nav-wash),
     transparent
+  );
+  --oil-console-foreground: color-mix(
+    in srgb,
+    var(--foreground) 50%,
+    var(--oil-console-ink)
+  );
+  --oil-console-muted: color-mix(
+    in srgb,
+    var(--muted-foreground) 45%,
+    var(--oil-console-ink)
   );
   --dashboard-chart-2: var(--chart-2);
 }
@@ -362,11 +382,34 @@ body {
 }
 
 /* The page wash carries the picture through the gaps between data surfaces. */
-:is(.wcai-console, .wcai-public:not(.wucora-landing)),
+.wcai-public:not(.wucora-landing),
 #root:where(
   :not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))
 ) {
   --oil-wallpaper-wash: var(--oil-data-wash);
+}
+
+.wcai-console {
+  --oil-art: url('./console-sunset.jpg');
+  --oil-wallpaper-wash: var(--oil-console-wash);
+  --oil-module-surface: color-mix(
+    in srgb,
+    var(--card) var(--oil-console-panel-opacity),
+    transparent
+  );
+  --oil-section-veil: var(--oil-module-surface);
+  --oil-table-surface: var(--oil-module-surface);
+  --oil-console-chrome: color-mix(
+    in srgb,
+    var(--card) var(--oil-console-chrome-opacity),
+    transparent
+  );
+  --foreground: var(--oil-console-foreground);
+  --card-foreground: var(--oil-console-foreground);
+  --muted-foreground: var(--oil-console-muted);
+  --sidebar-foreground: var(--oil-console-foreground);
+  color: var(--foreground);
+  background-position: center 32%;
 }
 
 .wcai-console [data-slot='sidebar-inset'] {
@@ -374,7 +417,11 @@ body {
 }
 
 :is([data-slot='sidebar-inner'], [data-slot='sidebar'][data-mobile='true']) {
-  background: color-mix(in srgb, var(--sidebar) 73%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--sidebar) var(--oil-console-sidebar-opacity),
+    transparent
+  );
 }
 
 :is(
@@ -383,6 +430,16 @@ body {
   .wcai-public-header:not(.wucora-landing-header)
 ) {
   background-color: var(--oil-glass-panel);
+  backdrop-filter: blur(8px);
+}
+
+.wcai-console :is(.wcai-app-header, .wcai-page-heading) {
+  background-color: var(--oil-console-chrome);
+  backdrop-filter: blur(4px);
+}
+
+[data-slot='sidebar'][data-mobile='true'] {
+  color: var(--oil-console-foreground);
   backdrop-filter: blur(8px);
 }
 
@@ -453,7 +510,11 @@ body {
 .wcai-credit {
   --wcai-brand-deep: var(--oil-night);
   --muted-foreground: var(--oil-night-muted);
-  background: color-mix(in srgb, var(--oil-night) 83%, transparent);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--oil-night) 75%, #112923) 74%,
+    transparent
+  );
 }
 
 .wcai-credit [data-slot='button'] {
@@ -684,6 +745,18 @@ img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
   img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
     filter: none;
   }
+  .wcai-console {
+    --oil-section-veil: Canvas;
+    --oil-module-surface: Canvas;
+    --oil-console-chrome: Canvas;
+  }
+
+  .wcai-console :is(.wcai-app-header, .wcai-page-heading),
+  :is([data-slot='sidebar-inner'], [data-slot='sidebar'][data-mobile='true']) {
+    background-color: Canvas;
+    backdrop-filter: none;
+  }
+
   .wcai-auth-panel {
     border-color: CanvasText;
   }

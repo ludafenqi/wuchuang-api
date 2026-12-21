@@ -59,6 +59,12 @@ try {
     `<!doctype html><html><head>${links}</head><body>
     <div id="root">
     <div class="wcai-console">
+      <header class="wcai-app-header"></header>
+      <div class="wcai-page-heading"></div>
+      <aside data-slot="sidebar-inner"></aside>
+      <div class="wcai-usage-metrics bg-card"></div>
+      <div class="wcai-chart-panel bg-card"></div>
+      <div class="wcai-credit"></div>
       <div id="table-wrap" class="bg-card">
         <div data-slot="table-container"><table data-slot="table"></table></div>
       </div>
@@ -126,7 +132,7 @@ try {
         const homePainting = painting('.wucora-landing');
         const authPainting = painting('.wcai-auth');
         const sharedPainting = homePainting.length === 1 &&
-          [authPainting, painting('.wcai-public'), painting('.wcai-console')].every(
+          [authPainting, painting('.wcai-public')].every(
             assets => assets.length === 1 && assets[0] === homePainting[0]
           );
         const alphaOf = (color) => {
@@ -148,10 +154,20 @@ try {
           && ['#surface-card', '#table-wrap', '.wcai-page-footer'].every(
           selector => { const alpha = alphaOf(surface(selector).backgroundColor); return alpha > 0 && alpha < 0.85; }
         ) && alphaOf(surface('[data-slot=table-container]').backgroundColor) === 0;
+        const consoleWash = alphaOf(surface('.wcai-console').getPropertyValue('--oil-wash').trim());
+        const publicWash = alphaOf(surface('.wcai-public').getPropertyValue('--oil-wash').trim());
+        const consolePainting = painting('.wcai-console');
+        const consoleRevealsPainting = consolePainting.length === 1 &&
+          consolePainting[0] !== homePainting[0] && consolePainting[0].includes('console-sunset') &&
+          consoleWash > 0 && consoleWash < publicWash &&
+          ['.wcai-app-header', '.wcai-page-heading', '[data-slot=sidebar-inner]', '.wcai-usage-metrics', '.wcai-chart-panel'].every(selector => {
+            const opacity = alphaOf(surface(selector).backgroundColor);
+            return opacity > 0 && (1 - consoleWash) * (1 - opacity) >= 0.19;
+          });
         const overlay = surface('[data-slot=dialog-content]');
         const floatingSurface = overlay.backdropFilter.includes('blur') && alphaOf(overlay.backgroundColor) < 1;
         const transparentSections = layers('.wucora-hero') === 'none' && getComputedStyle(document.querySelector('.wucora-aperture'), '::before').content === 'none' && layers('.wcai-auth-story') === 'none';
-        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
+        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, consoleRevealsPainting, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
       }
       document.getElementById('results').textContent = JSON.stringify(results);
     });</script></body></html>`
@@ -182,7 +198,7 @@ try {
   for (const result of results) {
     assert.ok(
       result.sharedPainting,
-      `${result.mode}: home, auth, public, and console pages share one backdrop each`
+      `${result.mode}: home, auth, and public pages share one Monet backdrop each`
     )
     assert.ok(
       result.transparentSections,
@@ -191,6 +207,10 @@ try {
     assert.ok(
       result.modulesRevealPainting,
       `${result.mode}: large modules and data surfaces must reveal the painting`
+    )
+    assert.ok(
+      result.consoleRevealsPainting,
+      `${result.mode}: console chrome and data panels retain the underlying painting`
     )
     assert.ok(
       result.floatingSurface,
@@ -237,7 +257,7 @@ try {
       `${result.mode}: pricing search shadow must retain its keyboard focus ring`
     )
   }
-  process.stdout.write(`${JSON.stringify({ checks: results, total: 28 })}\n`)
+  process.stdout.write(`${JSON.stringify({ checks: results, total: 30 })}\n`)
 } finally {
   const resolved = resolve(temporary)
   assert.ok(
