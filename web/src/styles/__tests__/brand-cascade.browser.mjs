@@ -57,7 +57,13 @@ try {
   writeFileSync(
     document,
     `<!doctype html><html><head>${links}</head><body>
+    <div id="root">
     <div class="wcai-console">
+      <div id="table-wrap" class="bg-card">
+        <div data-slot="table-container"><table data-slot="table"></table></div>
+      </div>
+      <div class="wcai-page-footer bg-background"></div>
+      <div id="surface-card" data-slot="card" class="bg-card"></div>
       <div id="normal" data-slot="card" class="ring-1 ring-foreground/10"></div>
       <div id="danger" data-slot="card" class="ring-1 ring-destructive/30"></div>
       <div id="plain" data-slot="card" class="ring-1 ring-foreground/10 shadow-none"></div>
@@ -66,12 +72,21 @@ try {
     </div>
     <div class="wcai-hero"><button id="primary" data-slot="button" class="bg-primary ring-ring/50 focus-visible:ring-3">Get started</button></div>
     <div class="wcai-public wcai-pricing"><input id="search" type="text" class="ring-ring/50 focus-visible:ring-3" aria-label="Search"></div>
-    <div class="wucora-landing"><div class="wucora-hero"><div class="wucora-aperture"></div></div></div>
+    <div class="wucora-landing"><div class="wucora-landing-header"><div class="wucora-nav-frame"></div></div>
+      <div class="wucora-hero"><div class="wucora-aperture"></div><div class="wucora-section-index"></div></div>
+      <section class="wucora-discovery"></section>
+      <section class="wucora-integration"></section>
+      <section class="wucora-workspace"></section>
+      <section class="wucora-start"></section>
+      <div class="wucora-home-footer"><footer></footer></div>
+    </div>
     <div class="wcai-auth"><aside class="wcai-auth-story"></aside><div class="wcai-auth-panel">
       <input id="auth-input" data-slot="form-control" class="border-input border h-8 focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Username">
       <input id="invalid-input" data-slot="input" aria-invalid="true" class="border border-input aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20" aria-label="Invalid username">
       <input id="disabled-input" data-slot="input" disabled class="disabled:opacity-50" aria-label="Disabled username">
     </div></div>
+    </div>
+    <div data-slot="dialog-content"></div><div data-slot="sheet-content" class="wucora-mobile-nav"></div>
     <pre id="results"></pre>
     <script>addEventListener('load', () => {
       const results = [];
@@ -110,9 +125,33 @@ try {
         const painting = selector => layers(selector).split('url(').slice(1).map(value => value.split(')')[0]);
         const homePainting = painting('.wucora-landing');
         const authPainting = painting('.wcai-auth');
-        const sharedPainting = homePainting.length === 1 && authPainting.length === 1 && homePainting[0] === authPainting[0];
+        const sharedPainting = homePainting.length === 1 &&
+          [authPainting, painting('.wcai-public'), painting('.wcai-console')].every(
+            assets => assets.length === 1 && assets[0] === homePainting[0]
+          );
+        const alphaOf = (color) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const context = canvas.getContext('2d');
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          return context.getImageData(0, 0, 1, 1).data[3] / 255;
+        };
+        const surface = (selector) => getComputedStyle(document.querySelector(selector));
+        const modulesRevealPainting = [
+          '.wucora-section-index', '.wucora-discovery', '.wucora-integration',
+          '.wucora-workspace', '.wucora-start', '.wucora-home-footer footer'
+        ].every(selector => layers(selector) === 'none' && alphaOf(surface(selector).backgroundColor) === 0)
+          && alphaOf(surface('.wucora-nav-frame').backgroundColor) > 0
+          && alphaOf(surface('.wucora-nav-frame').backgroundColor) < 0.5
+          && painting('.wucora-mobile-nav')[0] === homePainting[0]
+          && ['#surface-card', '#table-wrap', '.wcai-page-footer'].every(
+          selector => { const alpha = alphaOf(surface(selector).backgroundColor); return alpha > 0 && alpha < 0.85; }
+        ) && alphaOf(surface('[data-slot=table-container]').backgroundColor) === 0;
+        const overlay = surface('[data-slot=dialog-content]');
+        const floatingSurface = overlay.backdropFilter.includes('blur') && alphaOf(overlay.backgroundColor) < 1;
         const transparentSections = layers('.wucora-hero') === 'none' && getComputedStyle(document.querySelector('.wucora-aperture'), '::before').content === 'none' && layers('.wcai-auth-story') === 'none';
-        results.push({ mode, sharedPainting, transparentSections, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
+        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
       }
       document.getElementById('results').textContent = JSON.stringify(results);
     });</script></body></html>`
@@ -143,11 +182,19 @@ try {
   for (const result of results) {
     assert.ok(
       result.sharedPainting,
-      `${result.mode}: home and auth must paint the same backdrop once per page`
+      `${result.mode}: home, auth, public, and console pages share one backdrop each`
     )
     assert.ok(
       result.transparentSections,
       `${result.mode}: hero and auth story must let the page backdrop show through`
+    )
+    assert.ok(
+      result.modulesRevealPainting,
+      `${result.mode}: large modules and data surfaces must reveal the painting`
+    )
+    assert.ok(
+      result.floatingSurface,
+      `${result.mode}: a portaled dialog must use the translucent palette`
     )
     assert.ok(
       result.warningRing,
@@ -190,7 +237,7 @@ try {
       `${result.mode}: pricing search shadow must retain its keyboard focus ring`
     )
   }
-  process.stdout.write(`${JSON.stringify({ checks: results, total: 24 })}\n`)
+  process.stdout.write(`${JSON.stringify({ checks: results, total: 28 })}\n`)
 } finally {
   const resolved = resolve(temporary)
   assert.ok(
