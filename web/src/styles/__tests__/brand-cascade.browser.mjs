@@ -131,18 +131,25 @@ try {
         const painting = selector => layers(selector).split('url(').slice(1).map(value => value.split(')')[0]);
         const homePainting = painting('.wucora-landing');
         const authPainting = painting('.wcai-auth');
+        const publicPainting = painting('.wcai-public');
         const sharedPainting = homePainting.length === 1 &&
-          [authPainting, painting('.wcai-public')].every(
-            assets => assets.length === 1 && assets[0] === homePainting[0]
-          );
-        const alphaOf = (color) => {
+          homePainting[0].includes('console-sunset') &&
+          authPainting.length === 1 && authPainting[0].includes('monet-sunrise') &&
+          publicPainting.length === 1 && publicPainting[0] === authPainting[0];
+        const rgbaOf = (color) => {
           const canvas = document.createElement('canvas');
           canvas.width = canvas.height = 1;
           const context = canvas.getContext('2d');
           context.fillStyle = color;
           context.fillRect(0, 0, 1, 1);
-          return context.getImageData(0, 0, 1, 1).data[3] / 255;
+          return context.getImageData(0, 0, 1, 1).data;
         };
+        const alphaOf = color => rgbaOf(color)[3] / 255;
+        const luminance = color => Array.from(rgbaOf(color).slice(0, 3)).reduce((sum, byte, index) => {
+          const channel = byte / 255;
+          const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          return sum + linear * [0.2126, 0.7152, 0.0722][index];
+        }, 0);
         const surface = (selector) => getComputedStyle(document.querySelector(selector));
         const modulesRevealPainting = [
           '.wucora-section-index', '.wucora-discovery', '.wucora-integration',
@@ -158,16 +165,29 @@ try {
         const publicWash = alphaOf(surface('.wcai-public').getPropertyValue('--oil-wash').trim());
         const consolePainting = painting('.wcai-console');
         const consoleRevealsPainting = consolePainting.length === 1 &&
-          consolePainting[0] !== homePainting[0] && consolePainting[0].includes('console-sunset') &&
+          consolePainting[0] === homePainting[0] &&
           consoleWash > 0 && consoleWash < publicWash &&
           ['.wcai-app-header', '.wcai-page-heading', '[data-slot=sidebar-inner]', '.wcai-usage-metrics', '.wcai-chart-panel'].every(selector => {
             const opacity = alphaOf(surface(selector).backgroundColor);
             return opacity > 0 && (1 - consoleWash) * (1 - opacity) >= 0.19;
           });
+        const contrast = (ink, fill) => {
+          const palette = getComputedStyle(document.body);
+          const values = [ink, fill].map(token => luminance(palette.getPropertyValue(token).trim()));
+          return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+        };
+        const readablePalette = [
+          ['--primary-foreground', '--primary'], ['--foreground', '--background'],
+          ['--muted-foreground', '--card'], ['--popover-foreground', '--popover']
+        ].every(pair => contrast(...pair) >= 4.5);
+        const defaultPrimary = surface('.wucora-landing').getPropertyValue('--primary').trim();
+        document.body.dataset.themePreset = 'rose-garden';
+        const presetRetained = surface('.wucora-landing').getPropertyValue('--primary').trim() !== defaultPrimary;
+        delete document.body.dataset.themePreset;
         const overlay = surface('[data-slot=dialog-content]');
         const floatingSurface = overlay.backdropFilter.includes('blur') && alphaOf(overlay.backgroundColor) < 1;
         const transparentSections = layers('.wucora-hero') === 'none' && getComputedStyle(document.querySelector('.wucora-aperture'), '::before').content === 'none' && layers('.wcai-auth-story') === 'none';
-        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, consoleRevealsPainting, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
+        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, consoleRevealsPainting, readablePalette, presetRetained, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
       }
       document.getElementById('results').textContent = JSON.stringify(results);
     });</script></body></html>`
@@ -198,7 +218,7 @@ try {
   for (const result of results) {
     assert.ok(
       result.sharedPainting,
-      `${result.mode}: home, auth, and public pages share one Monet backdrop each`
+      `${result.mode}: home uses the supplied artwork and other public pages retain the Monet backdrop`
     )
     assert.ok(
       result.transparentSections,
@@ -211,6 +231,14 @@ try {
     assert.ok(
       result.consoleRevealsPainting,
       `${result.mode}: console chrome and data panels retain the underlying painting`
+    )
+    assert.ok(
+      result.readablePalette,
+      `${result.mode}: text and primary actions use readable paired tones`
+    )
+    assert.ok(
+      result.presetRetained,
+      `${result.mode}: choosing a named theme still changes the accent`
     )
     assert.ok(
       result.floatingSurface,
@@ -257,7 +285,7 @@ try {
       `${result.mode}: pricing search shadow must retain its keyboard focus ring`
     )
   }
-  process.stdout.write(`${JSON.stringify({ checks: results, total: 30 })}\n`)
+  process.stdout.write(`${JSON.stringify({ checks: results, total: 34 })}\n`)
 } finally {
   const resolved = resolve(temporary)
   assert.ok(

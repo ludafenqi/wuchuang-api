@@ -431,30 +431,38 @@ try {
         }
         if (route === '/' || route === '/sign-in') {
           const surface = route === '/' ? '.wucora-landing' : '.wcai-auth'
-          const art = await page.locator(surface).evaluate(async (element) => {
-            const style = getComputedStyle(element)
-            const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
-            if (!url) return false
+          const assetPattern =
+            route === '/'
+              ? 'console-sunset[^/]*[.]jpg$'
+              : 'monet-sunrise[^/]*[.]webp$'
+          const art = await page
+            .locator(surface)
+            .evaluate(async (element, pattern) => {
+              const style = getComputedStyle(element)
+              const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+              if (!url) return false
 
-            const asset = new URL(url, location.href)
-            if (
-              asset.origin !== location.origin ||
-              !/\/monet-sunrise[^/]*\.webp$/.test(asset.pathname)
-            ) {
-              return false
-            }
+              const asset = new URL(url, location.href)
+              if (
+                asset.origin !== location.origin ||
+                !new RegExp(pattern).test(
+                  asset.pathname.split('/').at(-1) ?? ''
+                )
+              ) {
+                return false
+              }
 
-            const painting = new Image()
-            painting.src = asset.href
-            await painting.decode()
-            return (
-              painting.naturalWidth >= 400 &&
-              style.backgroundSize.split(',').at(-1)?.trim() === 'cover'
-            )
-          })
+              const painting = new Image()
+              painting.src = asset.href
+              await painting.decode()
+              return (
+                painting.naturalWidth >= 400 &&
+                style.backgroundSize.split(',').at(-1)?.trim() === 'cover'
+              )
+            }, assetPattern)
           assert.ok(
             art,
-            `${route} uses the local oil painting as a page background`
+            `${route} uses the expected local artwork as a page background`
           )
         }
         if (route === '/pricing') {

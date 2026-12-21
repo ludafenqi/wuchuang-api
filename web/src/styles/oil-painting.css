@@ -70,6 +70,8 @@ For commercial licensing, please contact support@quantumnous.com
   --oil-night-text: #eff1e4;
   --oil-night-muted: #d7e4d9;
   --oil-art: url('./monet-sunrise.webp');
+  --sunset-art: url('./console-sunset.jpg');
+  --oil-logo-filter: url('./wucora-logo-tones.svg?url#light');
 
   --oil-wallpaper-wash: 8%;
   --oil-landing-wash: 57%;
@@ -97,6 +99,7 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 :root.dark {
+  --oil-logo-filter: url('./wucora-logo-tones.svg?url#dark');
   --background: #203434;
   --foreground: #e5e9de;
   --card: #354b48;
@@ -202,6 +205,92 @@ body {
   --dashboard-chart-2: var(--chart-2);
 }
 
+/* Match the supplied artwork while keeping named theme presets selectable. */
+:root:not(.dark)
+  body:where(:not([data-theme-preset]), [data-theme-preset='default']):has(
+    .wucora-landing,
+    .wcai-console
+  ) {
+  --background: #f0e4d2;
+  --foreground: #29333e;
+  --card: #f7edde;
+  --card-foreground: #29333e;
+  --popover: #f8eee0;
+  --popover-foreground: #29333e;
+  --primary: #304357;
+  --primary-foreground: #fff5e6;
+  --secondary: #e6d7c4;
+  --secondary-foreground: #392f2b;
+  --muted: #e8dac7;
+  --muted-foreground: #544c46;
+  --accent: #e6ceb0;
+  --accent-foreground: #433329;
+  --border: #b7a58e;
+  --input: #8b7967;
+  --ring: #86583b;
+  --sidebar: #ebdfcd;
+  --sidebar-foreground: #323c47;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #e5d1b7;
+  --sidebar-accent-foreground: #3c332c;
+  --chart-1: #984b32;
+  --chart-2: #3d5d78;
+  --chart-3: #735570;
+  --chart-4: #805b27;
+  --chart-5: #386568;
+  --oil-landing-wash: 62%;
+  --oil-landing-ink: #171c23;
+  --oil-console-ink: #222a33;
+  --sunset-heading-accent: #582f1e;
+  --oil-night: #334459;
+  --oil-night-text: #fff1da;
+  --oil-night-muted: #f0dac0;
+  --oil-logo-filter: url('./wucora-logo-tones.svg?url#sunset-light');
+}
+
+:root.dark
+  body:where(:not([data-theme-preset]), [data-theme-preset='default']):has(
+    .wucora-landing,
+    .wcai-console
+  ) {
+  --background: #212633;
+  --foreground: #f3e9d9;
+  --card: #343946;
+  --card-foreground: #f3e9d9;
+  --popover: #3a3d48;
+  --popover-foreground: #f5ebde;
+  --primary: #ecc18b;
+  --primary-foreground: #30261e;
+  --secondary: #4a4141;
+  --secondary-foreground: #f3e9d9;
+  --muted: #404350;
+  --muted-foreground: #d8cabb;
+  --accent: #55494b;
+  --accent-foreground: #ffebd0;
+  --border: #79736f;
+  --input: #a19688;
+  --ring: #e4bc87;
+  --sidebar: #303644;
+  --sidebar-foreground: #ebdfd0;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #4a443e;
+  --sidebar-accent-foreground: #ffebd0;
+  --chart-1: #eea783;
+  --chart-2: #9abdd8;
+  --chart-3: #d7adcb;
+  --chart-4: #efd087;
+  --chart-5: #a9cdca;
+  --oil-landing-ink: #fff3df;
+  --oil-console-ink: #fff3df;
+  --sunset-heading-accent: #f2ca97;
+  --oil-night: #283447;
+  --oil-night-text: #fff1da;
+  --oil-night-muted: #f0dac0;
+  --oil-logo-filter: url('./wucora-logo-tones.svg?url#sunset-dark');
+}
+
 :root:not(.dark) body[data-theme-preset='rose-garden'] {
   --dashboard-chart-2: #86557a;
 }
@@ -269,7 +358,7 @@ body {
 }
 
 .wucora-hero h1 em {
-  color: var(--home-accent);
+  color: var(--sunset-heading-accent, var(--home-accent));
   font-style: italic;
 }
 
@@ -300,6 +389,7 @@ body {
 }
 
 .wucora-landing {
+  --oil-art: var(--sunset-art);
   --oil-wallpaper-wash: var(--oil-landing-wash);
   --home-ink: color-mix(in srgb, var(--foreground) 49%, var(--oil-landing-ink));
   --home-accent: color-mix(in srgb, var(--primary) 34%, var(--home-ink));
@@ -390,7 +480,7 @@ body {
 }
 
 .wcai-console {
-  --oil-art: url('./console-sunset.jpg');
+  --oil-art: var(--sunset-art);
   --oil-wallpaper-wash: var(--oil-console-wash);
   --oil-module-surface: color-mix(
     in srgb,
@@ -512,7 +602,7 @@ body {
   --muted-foreground: var(--oil-night-muted);
   background: color-mix(
     in srgb,
-    color-mix(in srgb, var(--oil-night) 75%, #112923) 74%,
+    color-mix(in srgb, var(--oil-night) 75%, #141d2a) 74%,
     transparent
   );
 }
@@ -591,6 +681,7 @@ body {
 
 /* The full-screen menu keeps the painting while covering the page controls. */
 [data-slot='sheet-content'].wucora-mobile-nav {
+  --oil-art: var(--sunset-art);
   --oil-menu-veil: color-mix(
     in srgb,
     var(--background) var(--oil-landing-menu-wash),
@@ -644,11 +735,7 @@ body {
 }
 
 img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
-  filter: url('./wucora-logo-tones.svg?url#light');
-}
-
-.dark img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
-  filter: url('./wucora-logo-tones.svg?url#dark');
+  filter: var(--oil-logo-filter);
 }
 
 /* Let utility rings and explicit shadow choices compose with the frame. */

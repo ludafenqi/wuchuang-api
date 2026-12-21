@@ -18,5 +18,21 @@
                 -0.3614 -1.2158 -0.1227 0 1.7" result="tone"/>
       <feComposite in="tone" in2="SourceAlpha" operator="in"/>
     </filter>
+    <filter id="sunset-light" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix"
+        values="0 0 0 0 0.200
+                0 0 0 0 0.259
+                0 0 0 0 0.318
+                -0.3614 -1.2158 -0.1227 0 1.7" result="tone"/>
+      <feComposite in="tone" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="sunset-dark" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix"
+        values="0 0 0 0 0.933
+                0 0 0 0 0.773
+                0 0 0 0 0.545
+                -0.3614 -1.2158 -0.1227 0 1.7" result="tone"/>
+      <feComposite in="tone" in2="SourceAlpha" operator="in"/>
+    </filter>
   </defs>
 </svg>
