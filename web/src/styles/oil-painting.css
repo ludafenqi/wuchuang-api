@@ -159,17 +159,25 @@ For commercial licensing, please contact support@quantumnous.com
 
 body {
   --oil-section-veil: color-mix(
-    in srgb, var(--background) var(--oil-section-opacity), transparent
+    in srgb,
+    var(--background) var(--oil-section-opacity),
+    transparent
   );
   --oil-module-surface: color-mix(
-    in srgb, var(--card) var(--oil-module-opacity), transparent
+    in srgb,
+    var(--card) var(--oil-module-opacity),
+    transparent
   );
   --oil-overlay-surface: color-mix(
-    in srgb, var(--popover) var(--oil-overlay-opacity), transparent
+    in srgb,
+    var(--popover) var(--oil-overlay-opacity),
+    transparent
   );
   --oil-overlay-blur: blur(12px);
   --oil-landing-nav-surface: color-mix(
-    in srgb, var(--background) var(--oil-landing-nav-wash), transparent
+    in srgb,
+    var(--background) var(--oil-landing-nav-wash),
+    transparent
   );
   --dashboard-chart-2: var(--chart-2);
 }
@@ -185,7 +193,9 @@ body {
 
 /* The page paints once, under navigation and content. */
 :is(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth),
-#root:where(:not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))) {
+#root:where(
+  :not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))
+) {
   min-height: 100svh;
   --oil-wash: color-mix(
     in srgb,
@@ -353,7 +363,9 @@ body {
 
 /* The page wash carries the picture through the gaps between data surfaces. */
 :is(.wcai-console, .wcai-public:not(.wucora-landing)),
-#root:where(:not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))) {
+#root:where(
+  :not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))
+) {
   --oil-wallpaper-wash: var(--oil-data-wash);
 }
 
@@ -374,15 +386,18 @@ body {
   backdrop-filter: blur(8px);
 }
 
-:where(.wcai-public:not(.wucora-landing), .wcai-console) footer[data-layout].bg-background {
+:where(.wcai-public:not(.wucora-landing), .wcai-console)
+  footer[data-layout].bg-background {
   background: var(--oil-section-veil);
 }
 
-:where(.wcai-public:not(.wucora-landing), .wcai-console) footer[data-layout].bg-muted {
+:where(.wcai-public:not(.wucora-landing), .wcai-console)
+  footer[data-layout].bg-muted {
   background: color-mix(in srgb, var(--muted) 72%, transparent);
 }
 
-:where(.wcai-public:not(.wucora-landing), .wcai-console) footer[data-layout].bg-accent {
+:where(.wcai-public:not(.wucora-landing), .wcai-console)
+  footer[data-layout].bg-accent {
   background: color-mix(in srgb, var(--accent) 72%, transparent);
 }
 
@@ -516,7 +531,9 @@ body {
 /* The full-screen menu keeps the painting while covering the page controls. */
 [data-slot='sheet-content'].wucora-mobile-nav {
   --oil-menu-veil: color-mix(
-    in srgb, var(--background) var(--oil-landing-menu-wash), transparent
+    in srgb,
+    var(--background) var(--oil-landing-menu-wash),
+    transparent
   );
   background-color: var(--background);
   background-image:
@@ -654,7 +671,9 @@ img:is([src='/wucora-logo-128.webp'], [src='/wucora-logo-192.webp']) {
   }
 
   :is(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth),
-  #root:where(:not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))),
+  #root:where(
+    :not(:has(.wucora-landing, .wcai-public, .wcai-console, .wcai-auth))
+  ),
   :is(.wucora-discovery, .wucora-integration, .wucora-workspace, .wucora-start),
   [data-slot='sheet-content'].wucora-mobile-nav {
     background-image: none;
