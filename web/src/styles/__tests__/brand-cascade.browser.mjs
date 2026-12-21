@@ -90,6 +90,7 @@ try {
       <input id="auth-input" data-slot="form-control" class="border-input border h-8 focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Username">
       <input id="invalid-input" data-slot="input" aria-invalid="true" class="border border-input aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20" aria-label="Invalid username">
       <input id="disabled-input" data-slot="input" disabled class="disabled:opacity-50" aria-label="Disabled username">
+      <button id="auth-submit" type="submit" class="bg-primary text-primary-foreground">Sign in</button>
     </div></div>
     </div>
     <div data-slot="dialog-content"></div><div data-slot="sheet-content" class="wucora-mobile-nav"></div>
@@ -134,8 +135,8 @@ try {
         const publicPainting = painting('.wcai-public');
         const sharedPainting = homePainting.length === 1 &&
           homePainting[0].includes('console-sunset') &&
-          authPainting.length === 1 && authPainting[0].includes('monet-sunrise') &&
-          publicPainting.length === 1 && publicPainting[0] === authPainting[0];
+          authPainting.length === 1 && authPainting[0] === homePainting[0] &&
+          publicPainting.length === 1 && publicPainting[0].includes('monet-sunrise');
         const rgbaOf = (color) => {
           const canvas = document.createElement('canvas');
           canvas.width = canvas.height = 1;
@@ -180,6 +181,9 @@ try {
           ['--primary-foreground', '--primary'], ['--foreground', '--background'],
           ['--muted-foreground', '--card'], ['--popover-foreground', '--popover']
         ].every(pair => contrast(...pair) >= 4.5);
+        const authSubmit = surface('#auth-submit');
+        const authPalette = authSubmit.backgroundColor === surface('#primary').backgroundColor &&
+          luminance(authSubmit.color) === luminance(authSubmit.getPropertyValue('--primary-foreground').trim());
         const defaultPrimary = surface('.wucora-landing').getPropertyValue('--primary').trim();
         document.body.dataset.themePreset = 'rose-garden';
         const presetRetained = surface('.wucora-landing').getPropertyValue('--primary').trim() !== defaultPrimary;
@@ -187,7 +191,7 @@ try {
         const overlay = surface('[data-slot=dialog-content]');
         const floatingSurface = overlay.backdropFilter.includes('blur') && alphaOf(overlay.backgroundColor) < 1;
         const transparentSections = layers('.wucora-hero') === 'none' && getComputedStyle(document.querySelector('.wucora-aperture'), '::before').content === 'none' && layers('.wcai-auth-story') === 'none';
-        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, consoleRevealsPainting, readablePalette, presetRetained, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
+        results.push({ mode, sharedPainting, transparentSections, modulesRevealPainting, consoleRevealsPainting, readablePalette, authPalette, presetRetained, floatingSurface, warningRing: danger !== normal, explicitShadow: plain !== normal, semanticBorder: border === getComputedStyle(card).borderColor, navigationFocus, primaryFocus, searchFocus, inputHeight, invalidState, disabledState, authFocus });
       }
       document.getElementById('results').textContent = JSON.stringify(results);
     });</script></body></html>`
@@ -218,7 +222,7 @@ try {
   for (const result of results) {
     assert.ok(
       result.sharedPainting,
-      `${result.mode}: home uses the supplied artwork and other public pages retain the Monet backdrop`
+      `${result.mode}: home and auth use the supplied artwork while the other public pages retain the Monet backdrop`
     )
     assert.ok(
       result.transparentSections,
@@ -235,6 +239,10 @@ try {
     assert.ok(
       result.readablePalette,
       `${result.mode}: text and primary actions use readable paired tones`
+    )
+    assert.ok(
+      result.authPalette,
+      `${result.mode}: the authentication action uses the same primary tones as home`
     )
     assert.ok(
       result.presetRetained,
@@ -285,7 +293,7 @@ try {
       `${result.mode}: pricing search shadow must retain its keyboard focus ring`
     )
   }
-  process.stdout.write(`${JSON.stringify({ checks: results, total: 34 })}\n`)
+  process.stdout.write(`${JSON.stringify({ checks: results, total: 36 })}\n`)
 } finally {
   const resolved = resolve(temporary)
   assert.ok(
