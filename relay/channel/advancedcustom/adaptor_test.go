@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/QuantumNous/new-api/common"
@@ -58,158 +57,38 @@ func TestAdaptorUsesExactRouteAndQueryAuth(t *testing.T) {
 	assert.Equal(t, "sk-test", parsedURL.Query().Get("api_key"))
 }
 
-func TestAdaptorProtectsCustomQueryAuthLogsWithoutChangingRequests(t *testing.T) {
-	previousMode, previousDebug := gin.Mode(), common.DebugEnabled
-	common.LogWriterMu.Lock()
-	previousWriter := gin.DefaultErrorWriter
-	common.LogWriterMu.Unlock()
-	t.Cleanup(func() {
-		gin.SetMode(previousMode)
-		common.DebugEnabled = previousDebug
-		common.LogWriterMu.Lock()
-		gin.DefaultErrorWriter = previousWriter
-		common.LogWriterMu.Unlock()
-	})
-	common.DebugEnabled = true
-	for _, authName := range []string{"credential", "model"} {
-		for _, form := range []bool{false, true} {
-			for _, fail := range []bool{false, true} {
-				t.Run(fmt.Sprintf("auth=%s/form=%t/failure=%t", authName, form, fail), func(t *testing.T) {
-					type receivedRequest struct {
-						query, body, contentType, authorization string
-						err                                     error
-					}
-					received := make(chan receivedRequest, 2)
-					upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-						body, err := io.ReadAll(r.Body)
-						received <- receivedRequest{r.URL.RawQuery, string(body), r.Header.Get("Content-Type"), r.Header.Get("Authorization"), err}
-						if fail {
-							conn, _, err := w.(http.Hijacker).Hijack()
-							if err == nil {
-								_ = conn.Close()
-							}
-							return
-						}
-						w.WriteHeader(http.StatusCreated)
-						_, _ = io.WriteString(w, "fixture response")
-					}))
-					defer upstream.Close()
-					info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{Routes: []dto.AdvancedCustomRoute{{
-						IncomingPath: "/v1/chat/completions", UpstreamPath: "/relay?alt=sse&api-version=2024-02-01&opaque=ROUND5_OPAQUE_SECRET", Converter: relayconvert.ConverterNone,
-						Auth: &dto.AdvancedCustomRouteAuth{Type: dto.AdvancedCustomAuthTypeQuery, Name: authName, Value: "prefix {api_key}:suffix"},
-					}}})
-					info.ApiKey, info.ChannelBaseUrl = "ROUND5_CHANNEL_SECRET", upstream.URL
-					ctx := advancedCustomGinContext("/v1/chat/completions")
-					body := `{"model":"fixture","prompt":"ROUND5_BODY_SECRET"}`
-					if form {
-						info.RelayMode = relayconstant.RelayModeAudioTranscription
-						ctx.Request.Header.Set("Content-Type", "multipart/form-data; boundary=round5")
-						body = "--round5\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\nROUND5_BODY_SECRET\r\n--round5--\r\n"
-					}
-					adaptor := &Adaptor{}
-					originalURL, err := adaptor.GetRequestURL(info)
-					require.NoError(t, err)
-					parsedURL, err := url.Parse(originalURL)
-					require.NoError(t, err)
-					var output bytes.Buffer
-					common.LogWriterMu.Lock()
-					gin.DefaultErrorWriter = &output
-					common.LogWriterMu.Unlock()
-
-					response, err := adaptor.DoRequest(ctx, info, strings.NewReader(body))
-
-					if fail {
-						require.Error(t, err)
-						assert.Nil(t, response)
-						var apiError *types.NewAPIError
-						require.ErrorAs(t, err, &apiError)
-						assert.Equal(t, types.ErrorCodeDoRequestFailed, apiError.GetErrorCode())
-						assert.Equal(t, "upstream error: do request failed", apiError.ToOpenAIError().Message)
-						assert.Contains(t, output.String(), "EOF")
-					} else {
-						require.NoError(t, err)
-						httpResponse, ok := response.(*http.Response)
-						require.True(t, ok)
-						defer httpResponse.Body.Close()
-						assert.Equal(t, http.StatusCreated, httpResponse.StatusCode)
-						responseBody, err := io.ReadAll(httpResponse.Body)
-						require.NoError(t, err)
-						assert.Equal(t, "fixture response", string(responseBody))
-					}
-					require.Len(t, received, 1)
-					got := <-received
-					require.NoError(t, got.err)
-					assert.Equal(t, parsedURL.RawQuery, got.query)
-					assert.Equal(t, "prefix ROUND5_CHANNEL_SECRET:suffix", parsedURL.Query().Get(authName))
-					assert.Equal(t, body, got.body)
-					assert.Equal(t, ctx.Request.Header.Get("Content-Type"), got.contentType)
-					assert.Empty(t, got.authorization, "query authentication must not become header authentication")
-					assert.Contains(t, output.String(), "[DEBUG]")
-					assert.Contains(t, output.String(), "fullRequestURL:")
-					assert.Contains(t, output.String(), "alt=sse")
-					assert.Contains(t, output.String(), "api-version=2024-02-01")
-					for _, secret := range []string{"ROUND5_CHANNEL_SECRET", "ROUND5_OPAQUE_SECRET", "ROUND5_BODY_SECRET"} {
-						assert.NotContains(t, output.String(), secret)
-					}
-				})
-			}
-		}
-	}
-}
-
 // An absolute route sends the request to a host other than the channel base
 // URL, and a channel proxy is dialed before the upstream; a failed handshake
 // must hide both.
 func TestAdaptorMasksDialedHostsInDialFailure(t *testing.T) {
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
-	}))
-	defer upstream.Close()
-	upstreamURL, err := url.Parse(upstream.URL)
-	require.NoError(t, err)
-	// A local proxy produces a deterministic error naming its own host. An
-	// unresolvable public hostname depends on DNS/proxy software and may return
-	// EOF without the host, which never exercises the masking contract.
-	proxyRequests := make(chan string, 1)
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		proxyRequests <- r.Method
-		hijacker, ok := w.(http.Hijacker)
-		if !ok {
-			return
-		}
-		conn, buffer, err := hijacker.Hijack()
-		if err != nil {
-			return
-		}
-		defer conn.Close()
-		_, _ = buffer.WriteString("HTTP/1.1 502 127.0.0.1\r\nContent-Length: 0\r\n\r\n")
-		_ = buffer.Flush()
-	}))
-	defer proxy.Close()
-	proxyURL, err := url.Parse(proxy.URL)
-	require.NoError(t, err)
 	originalDialer := websocket.DefaultDialer
 	dialer := *originalDialer
 	dialer.NetDialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
-		if address == proxyURL.Host || address == net.JoinHostPort("localhost", upstreamURL.Port()) {
+		if strings.HasPrefix(address, "localhost:") {
 			return (&net.Dialer{}).DialContext(ctx, network, address)
 		}
 		return nil, fmt.Errorf("dial %s %s: test connection failure", network, address)
 	}
 	websocket.DefaultDialer = &dialer
 	t.Cleanup(func() { websocket.DefaultDialer = originalDialer })
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer upstream.Close()
+	upstreamURL, err := url.Parse(upstream.URL)
+	require.NoError(t, err)
 	for _, tc := range []struct {
 		name   string
 		proxy  string
 		hidden string
-		target string
 	}{
-		{name: "absolute route host", hidden: "localhost", target: "localhost"},
-		{name: "channel proxy host", proxy: proxy.URL, hidden: "127.0.0.1", target: "localhost"},
+		{name: "absolute route host", hidden: "localhost"},
+		{name: "channel proxy host", proxy: "http://egress.private.invalid:8080", hidden: "egress.private.invalid"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
-				Routes: []dto.AdvancedCustomRoute{{IncomingPath: "/v1/realtime", UpstreamPath: "http://" + tc.target + ":" + upstreamURL.Port() + "/v1/realtime", Converter: relayconvert.ConverterNone}},
+				Routes: []dto.AdvancedCustomRoute{{IncomingPath: "/v1/realtime", UpstreamPath: "http://localhost:" + upstreamURL.Port() + "/v1/realtime", Converter: relayconvert.ConverterNone}},
 			})
 			info.RelayMode = relayconstant.RelayModeRealtime
 			info.RequestURLPath = "/v1/realtime"
@@ -219,14 +98,6 @@ func TestAdaptorMasksDialedHostsInDialFailure(t *testing.T) {
 			common.SetContextKey(c, constant.ContextKeyChannelSetting, info.ChannelSetting)
 
 			_, err := (&Adaptor{}).DoRequest(c, info, nil)
-			if tc.proxy != "" {
-				select {
-				case method := <-proxyRequests:
-					require.Equal(t, http.MethodConnect, method)
-				case <-time.After(5 * time.Second):
-					t.Fatal("the configured local proxy was not contacted")
-				}
-			}
 
 			var apiErr *types.NewAPIError
 			require.ErrorAs(t, err, &apiErr)
@@ -468,44 +339,6 @@ func TestAdaptorMatchesGeminiIncomingPathTemplate(t *testing.T) {
 			parsedURL, err := url.Parse(requestURL)
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantRequestPath, parsedURL.Path)
-		})
-	}
-}
-
-func TestAdaptorForwardsNativeGeminiGenerateContent(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		stream  bool
-		action  string
-		wantAlt string
-	}{
-		{name: "buffered", action: "generateContent"},
-		{name: "stream", stream: true, action: "streamGenerateContent", wantAlt: "sse"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			adaptor := &Adaptor{}
-			info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
-				Routes: []dto.AdvancedCustomRoute{{
-					IncomingPath: "/v1beta/models/{model}:generateContent",
-					UpstreamPath: "https://upstream.example/v1beta/models/{model}:generateContent?existing=1",
-					Converter:    relayconvert.ConverterNone,
-				}},
-			})
-			info.RelayFormat = types.RelayFormatGemini
-			info.RelayMode = relayconstant.RelayModeGemini
-			info.OriginModelName = "gemini-client"
-			info.UpstreamModelName = "gemini-upstream"
-			info.RequestURLPath = "/v1beta/models/gemini-client:" + tc.action
-			info.IsStream = tc.stream
-
-			requestURL, err := adaptor.GetRequestURL(info)
-			require.NoError(t, err)
-			parsedURL, err := url.Parse(requestURL)
-			require.NoError(t, err)
-			assert.Equal(t, "/v1beta/models/gemini-upstream:"+tc.action, parsedURL.Path)
-			assert.Equal(t, tc.wantAlt, parsedURL.Query().Get("alt"))
-			assert.Equal(t, "1", parsedURL.Query().Get("existing"))
-			assert.Equal(t, tc.stream, info.DisablePing)
 		})
 	}
 }

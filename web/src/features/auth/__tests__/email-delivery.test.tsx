@@ -23,7 +23,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -48,8 +48,7 @@ async function renderAuthPage(page: typeof SignUp, status: SystemStatus) {
       <Toaster />
     </QueryClientProvider>
   )
-  const formArea = await screen.findByRole('main')
-  await within(formArea).findByRole('heading', { level: 2 })
+  await screen.findByRole('heading', { level: 2 })
 }
 
 afterEach(() => {

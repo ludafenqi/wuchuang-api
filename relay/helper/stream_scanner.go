@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -55,6 +56,25 @@ func NewStreamScanner(reader io.Reader, maxBytes ...int) *bufio.Scanner {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, min(InitialScannerBufferSize, limit)), limit)
 	return scanner
+}
+
+// TrackGenerationStream supplies terminal tracking for adaptors that own
+// their scanner (e.g. NDJSON). They mark protocol success/failure themselves.
+// Do not synthesize SSE no-event errors here: these transports keep their
+// original response and retry behavior even when the upstream ends early.
+func TrackGenerationStream(c *gin.Context, info *relaycommon.RelayInfo, scanner *bufio.Scanner) func() {
+	status := relaycommon.NewStreamStatus()
+	status.RequireTerminal()
+	info.StreamStatus = status
+	return func() {
+		if info.Generation.DownstreamStopped || c.Request != nil && c.Request.Context().Err() != nil {
+			status.SetEndReason(relaycommon.StreamEndReasonClientGone, nil)
+		} else if err := scanner.Err(); err != nil {
+			status.SetEndReason(relaycommon.StreamEndReasonScannerErr, err)
+		} else {
+			status.SetEndReason(relaycommon.StreamEndReasonEOF, nil)
+		}
+	}
 }
 
 func copyCodexSSEHeaders(c *gin.Context, resp *http.Response) {
@@ -119,13 +139,6 @@ func (w *streamResponseWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
 
-func recoverStreamPanic(c *gin.Context, status *relaycommon.StreamStatus, origin string) {
-	if value := recover(); value != nil {
-		status.MarkPanic()
-		logger.LogPanic(c, value, origin)
-	}
-}
-
 // StreamScannerOption customizes StreamScannerHandler behavior.
 type StreamScannerOption func(*streamScannerConfig)
 
@@ -163,7 +176,6 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 
 	// 无条件新建 StreamStatus
 	info.StreamStatus = relaycommon.NewStreamStatus()
-	common.SetContextKey(c, constant.ContextKeyResponseStreamStatus, info.StreamStatus)
 	// Text the upstream sends outside SSE events before its first event, such
 	// as a JSON error body returned with status 200, explains a stream that
 	// never produces one. Only the scanner goroutine writes it, and it is read
@@ -214,10 +226,7 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 			cancel()
 			stop()
 			if resp.Body != nil {
-				func() {
-					defer recoverStreamPanic(c, info.StreamStatus, "stream close")
-					_ = resp.Body.Close()
-				}()
+				_ = resp.Body.Close()
 			}
 
 			ticker.Stop()
@@ -241,13 +250,15 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 	if pingEnabled && pingTicker != nil {
 		wg.Add(1)
 		gopool.Go(func() {
-			defer wg.Done()
 			defer func() {
-				if info.StreamStatus.PanicError() != nil {
+				if r := recover(); r != nil {
+					logger.LogError(c, common.LogText("ping goroutine panic: %v", r))
+					info.StreamStatus.SetEndReason(relaycommon.StreamEndReasonPanic, fmt.Errorf("ping panic: %v", r))
 					stop()
 				}
+				logger.LogDebug(c, "ping goroutine exited")
+				wg.Done()
 			}()
-			defer recoverStreamPanic(c, info.StreamStatus, "stream ping")
 
 			// 添加超时保护，防止 goroutine 无限运行
 			maxPingDuration := 30 * time.Minute // 最大 ping 持续时间
@@ -289,9 +300,14 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 
 	wg.Add(1)
 	gopool.Go(func() {
-		defer wg.Done()
-		defer stop()
-		defer recoverStreamPanic(c, info.StreamStatus, "stream handler")
+		defer func() {
+			if r := recover(); r != nil {
+				logger.LogError(c, common.LogText("data handler goroutine panic: %v", r))
+				info.StreamStatus.SetEndReason(relaycommon.StreamEndReasonPanic, fmt.Errorf("handler panic: %v", r))
+			}
+			stop()
+			wg.Done()
+		}()
 		for data := range dataChan {
 			sr.reset()
 			func() {
@@ -308,10 +324,16 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 	// Scanner goroutine with improved error handling
 	wg.Add(1)
 	common.RelayCtxGo(ctx, func() {
-		defer wg.Done()
-		defer stop()
-		defer close(dataChan)
-		defer recoverStreamPanic(c, info.StreamStatus, "stream scanner")
+		defer func() {
+			close(dataChan)
+			if r := recover(); r != nil {
+				logger.LogError(c, common.LogText("scanner goroutine panic: %v", r))
+				info.StreamStatus.SetEndReason(relaycommon.StreamEndReasonPanic, fmt.Errorf("scanner panic: %v", r))
+			}
+			stop()
+			logger.LogDebug(c, "scanner goroutine exited")
+			wg.Done()
+		}()
 
 		for scanner.Scan() {
 			// 检查是否需要停止
@@ -390,10 +412,6 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
 	}
 
 	cleanup()
-	info.StreamStatus.FinalizePanic()
-	if info.StreamStatus.PanicError() != nil {
-		return
-	}
 	if info.ReceivedResponseCount == receivedBefore {
 		info.StreamStatus.MarkNoEvent(strings.ToValidUTF8(nonEventText.String(), ""), c.Writer.Size())
 	}

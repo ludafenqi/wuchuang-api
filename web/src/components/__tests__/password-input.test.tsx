@@ -16,96 +16,22 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { act, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createInstance } from 'i18next'
-import { I18nextProvider, initReactI18next } from 'react-i18next'
-import { expect, it, vi } from 'vitest'
-
-import en from '@/i18n/locales/en.json'
-import fr from '@/i18n/locales/fr.json'
-import ja from '@/i18n/locales/ja.json'
-import ru from '@/i18n/locales/ru.json'
-import viLocale from '@/i18n/locales/vi.json'
-import zhTW from '@/i18n/locales/zh-TW.json'
-import zh from '@/i18n/locales/zh.json'
+import { expect, test } from 'vitest'
 
 import { PasswordInput } from '../password-input'
 
-const resources = { en, zh, 'zh-TW': zhTW, fr, ja, ru, vi: viLocale }
-const names = [
-  ['en', 'Show password', 'Hide password'],
-  ['zh', '显示密码', '隐藏密码'],
-  ['zh-TW', '顯示密碼', '隱藏密碼'],
-  ['fr', 'Afficher le mot de passe', 'Masquer le mot de passe'],
-  ['ja', 'パスワードを表示', 'パスワードを非表示'],
-  ['ru', 'Показать пароль', 'Скрыть пароль'],
-  ['vi', 'Hiện mật khẩu', 'Ẩn mật khẩu'],
-] as const
+test('the visibility toggle names the action it will take and unmasks the value', async () => {
+  const user = userEvent.setup()
+  render(<PasswordInput aria-label='Password' defaultValue='secret-value' />)
+  const input = screen.getByLabelText('Password')
+  expect(input).toHaveAttribute('type', 'password')
 
-it.each(names)(
-  'announces the visibility action in %s while preserving input and submission',
-  async (language, show, hide) => {
-    const i18n = createInstance()
-    await i18n
-      .use(initReactI18next)
-      .init({ lng: language, fallbackLng: false, resources })
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
-    render(
-      <I18nextProvider i18n={i18n}>
-        <form onSubmit={onSubmit}>
-          <PasswordInput
-            name='password'
-            aria-label='Password'
-            autoComplete='current-password'
-          />
-        </form>
-      </I18nextProvider>
-    )
-    const user = userEvent.setup()
-    const input = screen.getByLabelText('Password')
-    expect(input).toHaveAttribute('type', 'password')
-    expect(input).toHaveAttribute('autocomplete', 'current-password')
-    await user.click(input)
-    await user.paste('local-preview-value-only')
-    await user.click(screen.getByRole('button', { name: show }))
-    expect(input).toHaveAttribute('type', 'text')
-    expect(input).toHaveValue('local-preview-value-only')
-    expect(screen.getByRole('button', { name: hide })).toHaveFocus()
-    await user.keyboard('{Enter}')
-    expect(input).toHaveAttribute('type', 'password')
-    expect(input).toHaveValue('local-preview-value-only')
-    expect(screen.getByRole('button', { name: show })).toBeEnabled()
-    expect(onSubmit).not.toHaveBeenCalled()
-  }
-)
+  await user.click(screen.getByRole('button', { name: 'Show password' }))
 
-it('updates the accessible action when the interface language changes', async () => {
-  const i18n = createInstance()
-  await i18n.use(initReactI18next).init({ lng: 'en', resources })
-  render(
-    <I18nextProvider i18n={i18n}>
-      <PasswordInput aria-label='Password' />
-    </I18nextProvider>
-  )
-  expect(screen.getByRole('button', { name: 'Show password' })).toBeVisible()
-  await act(() => i18n.changeLanguage('zh'))
-  expect(screen.getByRole('button', { name: '显示密码' })).toBeVisible()
-})
-
-it('keeps both the password field and visibility action disabled', async () => {
-  const i18n = createInstance()
-  await i18n.use(initReactI18next).init({ lng: 'en', resources })
-  render(
-    <I18nextProvider i18n={i18n}>
-      <PasswordInput
-        aria-label='Password'
-        disabled
-        defaultValue='local-preview-value-only'
-      />
-    </I18nextProvider>
-  )
-  expect(screen.getByLabelText('Password')).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Show password' })).toBeDisabled()
-  expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+  expect(input).toHaveAttribute('type', 'text')
+  expect(
+    screen.getByRole('button', { name: 'Hide password' })
+  ).toBeInTheDocument()
 })

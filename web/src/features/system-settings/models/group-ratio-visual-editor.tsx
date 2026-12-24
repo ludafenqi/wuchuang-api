@@ -941,7 +941,6 @@ function GroupOverrideRules({
                   <div className='rounded-lg border'>
                     <div className='flex items-center justify-between gap-2 p-3'>
                       <CollapsibleTrigger
-                        nativeButton
                         render={
                           <Button
                             variant='ghost'

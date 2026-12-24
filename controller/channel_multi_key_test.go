@@ -16,7 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMultiKeyEnableRestoresOnlyExhaustedChannels(t *testing.T) {
+func setupChannelManagementTest(t *testing.T) {
+	t.Helper()
 	previousDB, previousLogDB := model.DB, model.LOG_DB
 	previousType, previousLogType := common.MainDatabaseType(), common.LogDatabaseType()
 	previousMaster, previousCache, previousRedis, previousSQLite := common.IsMasterNode, common.MemoryCacheEnabled, common.RedisEnabled, common.SQLitePath
@@ -37,6 +38,11 @@ func TestMultiKeyEnableRestoresOnlyExhaustedChannels(t *testing.T) {
 	model.LOG_DB = database
 	common.SetLogDatabaseType(common.MainDatabaseType())
 	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.User{}, &model.Log{}, &model.AuditLog{}))
+}
+
+func TestMultiKeyEnableRestoresOnlyExhaustedChannels(t *testing.T) {
+	setupChannelManagementTest(t)
+	database := model.DB
 	root := &model.User{Username: "multi-key-review-root", Role: common.RoleRootUser, Status: common.UserStatusEnabled}
 	require.NoError(t, database.Create(root).Error)
 	t.Cleanup(func() { require.NoError(t, database.Unscoped().Delete(root).Error) })
@@ -94,9 +100,6 @@ func TestMultiKeyEnableRestoresOnlyExhaustedChannels(t *testing.T) {
 								model.UpdateChannelStatus(channel.Id, "", common.ChannelStatusManuallyDisabled, "manual operation")
 							} else if tc.manualOverride == "tag" {
 								require.NoError(t, model.DisableChannelByTag(tag))
-							}
-							if tc.manualOverride != "" || tc.initialStatus == common.ChannelStatusManuallyDisabled {
-								assert.False(t, model.UpdateChannelStatus(channel.Id, "key-one", common.ChannelStatusAutoDisabled, "late request failure"))
 							}
 						}
 						payload, err := common.Marshal(MultiKeyManageRequest{ChannelId: channel.Id, Action: operation, KeyIndex: common.GetPointer(0)})

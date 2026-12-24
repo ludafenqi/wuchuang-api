@@ -16,46 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { SITE_BRAND } from '@/lib/constants'
-import { resolveBrandLogo } from '@/lib/site-branding'
-import type { SystemConfig } from '@/stores/system-config-store'
-
-export function applySystemBrandingToDom(
-  config: Pick<SystemConfig, 'systemName' | 'logo'>
-): void {
-  if (typeof document === 'undefined') return
-  document.title = config.systemName
-  document
-    .querySelector('meta[name="title"]')
-    ?.setAttribute('content', config.systemName)
-  applyFaviconToDom(config.logo)
-}
-
 export function applyFaviconToDom(url: string) {
-  if (typeof document === 'undefined') return
-  const logo = resolveBrandLogo(url)
-  const favicon = logo === SITE_BRAND.logo ? SITE_BRAND.favicon : logo
+  if (typeof document === 'undefined' || !url) return
   try {
-    const next = new URL(favicon, window.location.href).href
+    const next = new URL(url, window.location.href).href
     const existing =
       document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
     if (existing.length === 1 && existing[0].href === next) return
     const link = document.createElement('link')
     link.rel = 'icon'
-    link.href = favicon
-    if (favicon === SITE_BRAND.favicon) {
-      link.type = 'image/x-icon'
-      link.setAttribute('sizes', '16x16 32x32 48x48')
-    }
-    link.addEventListener(
-      'error',
-      () => {
-        if (link.isConnected && favicon !== SITE_BRAND.favicon) {
-          applyFaviconToDom('')
-        }
-      },
-      { once: true }
-    )
+    link.href = url
     existing.forEach((l) => l.remove())
     document.head.appendChild(link)
   } catch {

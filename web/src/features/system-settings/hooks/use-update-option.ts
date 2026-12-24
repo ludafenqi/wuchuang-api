@@ -23,27 +23,11 @@ import { toast } from 'sonner'
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
-import {
-  updateFooterOptions,
-  updatePasskeyDomains,
-  updateSystemOption,
-} from '../api'
-import type {
-  UpdateFooterOptionsRequest,
-  UpdateOptionRequest,
-  UpdatePasskeyDomainsRequest,
-} from '../types'
+import { updatePasskeyDomains, updateSystemOption } from '../api'
+import type { UpdateOptionRequest, UpdatePasskeyDomainsRequest } from '../types'
 
 // Configuration keys that require status refresh
 const STATUS_RELATED_KEYS = new Set([
-  'SystemName',
-  'Logo',
-  'Footer',
-  'FooterConfig',
-  'About',
-  'general_setting.docs_link',
-  'legal.user_agreement',
-  'legal.privacy_policy',
   'HeaderNavModules',
   'SidebarModulesAdmin',
   'Notice',
@@ -71,37 +55,21 @@ export function useUpdateOption() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (
-      request: UpdateOptionRequest | UpdateFooterOptionsRequest
-    ) =>
-      requireServerSuccess(
-        await ('key' in request
-          ? updateSystemOption(request)
-          : updateFooterOptions(request))
-      ),
-    onSuccess: async (data, variables) => {
+    mutationFn: async (request: UpdateOptionRequest) =>
+      requireServerSuccess(await updateSystemOption(request)),
+    onSuccess: (data, variables) => {
       if (data.success) {
-        const keys =
-          'key' in variables ? [variables.key] : ['SystemName', 'FooterConfig']
         // Always refresh system-options
         queryClient.invalidateQueries({ queryKey: ['system-options'] })
-        if (keys.includes('About')) {
-          queryClient.invalidateQueries({ queryKey: ['about-content'] })
-        }
 
         // If updating frontend-display-related config, also refresh status
-        if (keys.some((key) => STATUS_RELATED_KEYS.has(key))) {
+        if (STATUS_RELATED_KEYS.has(variables.key)) {
+          queryClient.invalidateQueries({ queryKey: ['status'] })
           try {
             window.localStorage.removeItem('status')
           } catch {
             /* empty */
           }
-          // Headers read the persisted store even when no status query is mounted.
-          // Refetch inactive entries too, and let fetchStatus publish the new value.
-          await queryClient.invalidateQueries({
-            queryKey: ['status'],
-            refetchType: 'all',
-          })
         }
 
         toast.success(i18next.t('Setting updated successfully'))

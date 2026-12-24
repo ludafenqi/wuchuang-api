@@ -6,8 +6,8 @@
     <meta name="google" content="notranslate" />
 
     <!-- Primary Meta Tags -->
-    <title><%= htmlPlugin.options.title %></title>
-    <meta name="title" content="<%= htmlPlugin.options.title %>" />
+    <title>WuCora</title>
+    <meta name="title" content="WuCora" />
     <meta name="upstream-project" content="New API" />
     <meta
       name="description"
@@ -20,16 +20,15 @@
          Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
     <script>
       ;(function () {
-        var theme = 'light'
+        var theme = 'system'
         try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'light'
+          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
         } catch (e) {}
-        if (theme === 'system') {
+        if (theme !== 'dark' && theme !== 'light') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches
             ? 'dark'
             : 'light'
         }
-        if (theme !== 'dark' && theme !== 'light') theme = 'light'
         document.documentElement.classList.add(theme)
       })()
     </script>

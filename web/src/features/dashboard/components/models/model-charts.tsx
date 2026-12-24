@@ -22,7 +22,6 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { IconBadge } from '@/components/ui/icon-badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useThemeCustomization } from '@/context/theme-customization-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
@@ -126,11 +125,7 @@ export function ModelCharts(props: ModelChartsProps) {
   ].join('-')
 
   return (
-    <Tabs
-      value={activeTab}
-      onValueChange={(value) => setActiveTab(value as ModelAnalyticsChartTab)}
-      className='wcai-chart-panel bg-card min-w-0 gap-0 overflow-hidden rounded-2xl border shadow-xs'
-    >
+    <div className='overflow-hidden rounded-lg border'>
       <div className='flex w-full flex-col gap-1.5 border-b px-3 py-2 sm:gap-3 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
         <div className='flex items-center gap-2'>
           <IconBadge tone='chart-4' size='sm'>
@@ -144,23 +139,25 @@ export function ModelCharts(props: ModelChartsProps) {
           </span>
         </div>
 
-        <TabsList
-          aria-label={t('Model Call Analytics')}
-          className='h-9 max-w-full min-w-0 overflow-x-auto'
-        >
+        <div className='bg-muted/60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 sm:h-8 sm:w-auto'>
           {MODEL_ANALYTICS_CHART_OPTIONS.map((tab) => (
-            <TabsTrigger
+            <button
               key={tab.value}
-              value={tab.value}
-              className='shrink-0 px-3 text-xs'
+              type='button'
+              onClick={() => setActiveTab(tab.value)}
+              className={`shrink-0 rounded-md px-3 text-xs font-medium transition-colors ${
+                activeTab === tab.value
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
             >
               {t(tab.labelKey)}
-            </TabsTrigger>
+            </button>
           ))}
-        </TabsList>
+        </div>
       </div>
 
-      <TabsContent value={activeTab} className='h-80 p-3 sm:h-[25rem] sm:p-5'>
+      <div className='h-[300px] p-1.5 sm:h-96 sm:p-2'>
         {themeReady && spec && (
           <VChart
             key={chartKey}
@@ -172,7 +169,7 @@ export function ModelCharts(props: ModelChartsProps) {
             option={VCHART_OPTION}
           />
         )}
-      </TabsContent>
-    </Tabs>
+      </div>
+    </div>
   )
 }

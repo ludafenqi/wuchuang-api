@@ -22,16 +22,7 @@ For commercial licensing, please contact support@quantumnous.com
 
 // System Configuration Defaults
 export const DEFAULT_SYSTEM_NAME = 'New API'
-export const DEFAULT_LOGO = '/logo.png'
-
-// Site branding is separate from the upstream project identity. Explicit
-// SystemName and Logo settings continue to take precedence over these defaults.
-export const SITE_BRAND = {
-  name: 'WuCora',
-  logo: '/wucora-logo-128.webp',
-  decorationLogo: '/wucora-logo-192.webp',
-  favicon: '/wucora-favicon.ico',
-} as const
+export const DEFAULT_LOGO = '/wucora-logo-128.webp'
 
 // LocalStorage Keys
 export const STORAGE_KEYS = {
