@@ -335,7 +335,7 @@ body {
 
 .wucora-hero h1,
 .wucora-landing section h2,
-.wcai-auth-story h1,
+.wcai-auth-story-title,
 .wcai-auth-panel h2,
 .wcai-console h1,
 .wcai-public h1 {
@@ -408,7 +408,8 @@ body {
   background: transparent;
 }
 
-/* Home uses the page wallpaper and no additional image layer. */
+/* Keep the upstream home sections over one continuous painting. */
+.wucora-landing .wcai-hero,
 .wucora-hero {
   background: transparent;
 }

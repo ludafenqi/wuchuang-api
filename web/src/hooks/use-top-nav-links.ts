@@ -91,11 +91,7 @@ export function useTopNavLinks(): TopNavLink[] {
     if (docsLink) {
       links.push({ title: t('Docs'), href: docsLink, external: true })
     } else {
-      links.push({
-        title: t('Docs'),
-        href: 'https://docs.newapi.pro',
-        external: true,
-      })
+      links.push({ title: t('Docs'), href: '/docs' })
     }
   }
 

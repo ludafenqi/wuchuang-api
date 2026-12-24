@@ -25,18 +25,15 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { Footer } from '../footer'
 
-function renderFooterWithHtml(footerHtml: string): ShadowRoot {
+function renderFooterWithHtml(footerHtml: string): void {
   useSystemConfigStore.getState().setConfig({ footerHtml })
   const queryClient = new QueryClient()
   queryClient.setQueryData(STATUS_QUERY_KEY, {})
-  const view = render(
+  render(
     <QueryClientProvider client={queryClient}>
       <Footer />
     </QueryClientProvider>
   )
-  const root = view.container.querySelector('footer .custom-footer')?.shadowRoot
-  if (!root) throw new Error('Expected sanitized footer in its shadow root')
-  return root
 }
 
 afterEach(() => {
@@ -46,20 +43,22 @@ afterEach(() => {
 
 describe('custom footer HTML', () => {
   test('footer HTML with an inline event handler renders without the handler', () => {
-    const root = renderFooterWithHtml(
+    renderFooterWithHtml(
       '<a href="https://example.com">Support</a><img src="x" onerror="alert(1)">'
     )
 
-    expect(root.querySelector('img')).toHaveAttribute('src', 'x')
-    expect(root.querySelector('[onerror]')).toBeNull()
+    expect(document.querySelector('footer img')).not.toBeNull()
+    expect(document.querySelector('footer [onerror]')).toBeNull()
   })
 
   test('footer link opening a new tab keeps target and gains noopener', () => {
-    const root = renderFooterWithHtml(
+    renderFooterWithHtml(
       '<a href="https://example.com/support" target="_blank">Support</a>'
     )
 
-    const link = root.querySelector('a[href="https://example.com/support"]')
+    const link = document.querySelector(
+      'footer a[href="https://example.com/support"]'
+    )
 
     expect(link).toHaveAttribute('target', '_blank')
     expect(link?.getAttribute('rel')?.split(' ')).toEqual(
@@ -67,14 +66,13 @@ describe('custom footer HTML', () => {
     )
   })
 
-  test('custom footer markup and styles stay within the footer shadow root', () => {
-    const root = renderFooterWithHtml(
-      '<style>#contact { color: blue }</style><p id="contact">Contact: <a href="https://example.com">example.com</a></p>'
+  test('footer HTML renders in the page DOM so anchors and page styles reach it', () => {
+    renderFooterWithHtml(
+      '<p id="contact">Contact: <a href="https://example.com">example.com</a></p>'
     )
 
-    expect(root.getElementById('contact')).toHaveTextContent(
+    expect(document.getElementById('contact')).toHaveTextContent(
       'Contact: example.com'
     )
-    expect(document.getElementById('contact')).toBeNull()
   })
 })

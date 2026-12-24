@@ -49,11 +49,6 @@ function SectionPageLayoutBreadcrumb(_props: SlotProps) {
 }
 SectionPageLayoutBreadcrumb.displayName = 'SectionPageLayout.Breadcrumb'
 
-function SectionPageLayoutDescription(_props: SlotProps) {
-  return null
-}
-SectionPageLayoutDescription.displayName = 'SectionPageLayout.Description'
-
 export type SectionPageLayoutProps = {
   children: ReactNode
   fixedContent?: boolean
@@ -69,7 +64,6 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
   let actions: ReactNode = null
   let content: ReactNode = null
   let breadcrumb: ReactNode = null
-  let description: ReactNode = null
 
   Children.forEach(props.children, (node) => {
     if (!isValidElement(node)) return
@@ -81,8 +75,6 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
       content = child.props.children
     } else if (child.type === SectionPageLayoutBreadcrumb) {
       breadcrumb = child.props.children
-    } else if (child.type === SectionPageLayoutDescription) {
-      description = child.props.children
     }
   })
 
@@ -104,11 +96,6 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
               <h2 className='text-2xl leading-tight font-semibold tracking-tight break-words sm:text-[1.75rem]'>
                 {title}
               </h2>
-              {description != null && (
-                <p className='text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed'>
-                  {description}
-                </p>
-              )}
             </div>
             {actions != null && (
               <div className='flex max-w-full shrink-0 flex-wrap items-center justify-start gap-2 @3xl/content:justify-end'>
@@ -141,4 +128,3 @@ SectionPageLayout.Title = SectionPageLayoutTitle
 SectionPageLayout.Actions = SectionPageLayoutActions
 SectionPageLayout.Content = SectionPageLayoutContent
 SectionPageLayout.Breadcrumb = SectionPageLayoutBreadcrumb
-SectionPageLayout.Description = SectionPageLayoutDescription

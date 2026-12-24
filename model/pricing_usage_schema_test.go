@@ -2,7 +2,6 @@ package model
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -15,12 +14,8 @@ import (
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
-	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/driver/mysql"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 )
 
 func pricingUsagePluginSource(version, usageSchema string) string {
@@ -540,89 +535,6 @@ func TestModelPricingIssuesFollowPluginChanges(t *testing.T) {
 	issues, err = GetModelPricingIssues("issue-beta")
 	require.NoError(t, err)
 	assert.Empty(t, issues)
-}
-
-// Disabled plugins keep prices for their installed active version, while a
-// removed model or an uninstalled provider needs attention on every database.
-func TestModelPricingIssuesDatabaseMatrix(t *testing.T) {
-	for _, engine := range []string{"sqlite", "mysql", "postgres"} {
-		t.Run(engine, func(t *testing.T) {
-			var dialect gorm.Dialector
-			switch engine {
-			case "sqlite":
-				dialect = sqlite.Open(":memory:")
-			case "mysql":
-				dsn := os.Getenv("PRICING_TEST_MYSQL_DSN")
-				if dsn == "" {
-					t.Skip("PRICING_TEST_MYSQL_DSN is not configured")
-				}
-				dialect = mysql.Open(dsn)
-			case "postgres":
-				dsn := os.Getenv("PRICING_TEST_POSTGRES_DSN")
-				if dsn == "" {
-					t.Skip("PRICING_TEST_POSTGRES_DSN is not configured")
-				}
-				dialect = postgres.Open(dsn)
-			}
-			db, err := gorm.Open(dialect, &gorm.Config{})
-			require.NoError(t, err)
-			sqlDB, err := db.DB()
-			require.NoError(t, err)
-			sqlDB.SetMaxOpenConns(1)
-			t.Cleanup(func() { _ = sqlDB.Close() })
-			previousDB := DB
-			previousAliasView := taskAliasViewPtr.Load()
-			previousDatabaseType := common.MainDatabaseType()
-			saved := config.GlobalConfig.ExportAllConfigs()
-			t.Cleanup(func() {
-				DB = previousDB
-				taskAliasViewPtr.Store(previousAliasView)
-				common.SetMainDatabaseType(previousDatabaseType)
-				initCol()
-				require.NoError(t, config.GlobalConfig.LoadFromDB(saved))
-			})
-			DB = db
-			common.SetMainDatabaseType(common.DatabaseType(engine))
-			initCol()
-			require.NoError(t, db.AutoMigrate(&Option{}, &TaskPlugin{}, &Channel{}, &Ability{}))
-			rebuildTaskAliasView()
-			var version string
-			if engine == "sqlite" {
-				require.NoError(t, db.Raw("select sqlite_version()").Scan(&version).Error)
-			} else {
-				require.NoError(t, db.Raw("select version()").Scan(&version).Error)
-			}
-			t.Logf("%s version: %s", engine, version)
-			const key = "pricing-stopped-matrix"
-			options := map[string]string{
-				billing_setting.PluginBillingExprOption: `{"pricing-stopped-matrix::pricing-usage-model":"u(\"seconds\")","pricing-stopped-matrix::removed-model":"u(\"seconds\")"}`,
-			}
-			for name, value := range options {
-				require.NoError(t, db.Save(&Option{Key: name, Value: value}).Error)
-			}
-			require.NoError(t, config.GlobalConfig.LoadFromDB(options))
-			row := TaskPlugin{Key: key, APIVersion: 1, Version: "1.0.0", Active: true, Enabled: false,
-				Source: LongText(strings.ReplaceAll(pricingUsagePluginSource("1.0.0", `{seconds:{type:"number",unit:"second"}}`), "pricing-usage-probe", key))}
-			require.NoError(t, db.Create(&row).Error)
-			t.Cleanup(func() {
-				require.NoError(t, db.Where(&TaskPlugin{Key: key}).Delete(&TaskPlugin{}).Error)
-				require.NoError(t, db.Where(&Option{Key: billing_setting.PluginBillingExprOption}).Delete(&Option{}).Error)
-			})
-			for range 2 {
-				issues, err := GetModelPricingIssues(key)
-				require.NoError(t, err)
-				assert.Equal(t, []ModelPricingIssue{{ModelName: "removed-model", PluginKey: key, PluginName: key, Reason: ModelPricingIssueStale}}, issues)
-			}
-			require.NoError(t, db.Delete(&row).Error)
-			issues, err := GetModelPricingIssues(key)
-			require.NoError(t, err)
-			assert.Equal(t, []ModelPricingIssue{
-				{ModelName: "pricing-usage-model", PluginKey: key, PluginName: key, Reason: ModelPricingIssueStale},
-				{ModelName: "removed-model", PluginKey: key, PluginName: key, Reason: ModelPricingIssueStale},
-			}, issues)
-			t.Run("used builtin snapshot", TestModelPricingSnapshotListsUsedBuiltinPrices)
-		})
-	}
 }
 
 // The full snapshot lists a built-in price, with its expression as the editor

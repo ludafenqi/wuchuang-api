@@ -12,13 +12,9 @@ import (
 
 var StartTime = time.Now().Unix() // unit: second
 var Version = "v0.0.0"            // this hard coding will be replaced automatically when building, no need to manually change
-// Upstream project identity is distinct from the configurable site brand.
-const UpstreamSystemName = "New API"
-
-var SourceRevision string // actual source commit, injected by the image build
-var SystemName = "WuCora"
+var SystemName = "New API"
 var Footer = ""
-var Logo = "/wucora-logo.png"
+var Logo = ""
 var TopUpLink = ""
 
 // var ChatLink = ""

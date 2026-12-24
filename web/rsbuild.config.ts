@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -6,8 +5,6 @@ import { defineConfig, loadEnv } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 import { pluginTailwindcss } from '@rsbuild/plugin-tailwindcss'
 import { tanstackRouter } from '@tanstack/router-plugin/rspack'
-
-import { SITE_BRAND } from './src/lib/constants'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -19,21 +16,6 @@ export default defineConfig(({ envMode }) => {
     'http://localhost:3000'
 
   const isProd = envMode === 'production'
-  let sourceRevision =
-    process.env.VITE_SOURCE_REVISION ||
-    env.rawPublicVars.VITE_SOURCE_REVISION ||
-    ''
-  if (!sourceRevision) {
-    try {
-      sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
-        cwd: __dirname,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim()
-    } catch {
-      // Source archives and Docker contexts may not include Git metadata.
-    }
-  }
   const devProxy = Object.fromEntries(
     (['/api', '/v1', '/mj', '/pg'] as const).map((key) => [
       key,
@@ -71,14 +53,6 @@ export default defineConfig(({ envMode }) => {
       },
     },
     source: {
-      define: {
-        'import.meta.env.VITE_SOURCE_REVISION': JSON.stringify(sourceRevision),
-        'import.meta.env.VITE_REACT_APP_VERSION': JSON.stringify(
-          process.env.VITE_REACT_APP_VERSION ||
-            env.rawPublicVars.VITE_REACT_APP_VERSION ||
-            ''
-        ),
-      },
       entry: {
         index: './src/main.tsx',
       },
@@ -89,9 +63,8 @@ export default defineConfig(({ envMode }) => {
       },
     },
     html: {
-      title: SITE_BRAND.name,
       template: './index.html',
-      favicon: './public/wucora-favicon.ico',
+      favicon: './public/favicon.ico',
     },
     server: {
       host: '0.0.0.0',

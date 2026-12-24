@@ -204,48 +204,6 @@ data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}
 	}
 }
 
-type claudeStreamClosePanic struct{ io.Reader }
-
-func (claudeStreamClosePanic) Close() error { panic("test upstream close panic") }
-
-func TestClaudeStreamPreservesUsageOnRecoveredPanic(t *testing.T) {
-	previousTimeout := constant.StreamingTimeout
-	constant.StreamingTimeout = 30
-	t.Cleanup(func() { constant.StreamingTimeout = previousTimeout })
-
-	for _, tc := range []struct {
-		name    string
-		format  types.RelayFormat
-		handler func(*gin.Context, *http.Response, *relaycommon.RelayInfo) (*dto.Usage, *types.NewAPIError)
-	}{
-		{name: "messages", format: types.RelayFormatClaude, handler: ClaudeStreamHandler},
-		{name: "responses", format: types.RelayFormatOpenAIResponses, handler: ClaudeResponsesStreamHandler},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			recorder := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(recorder)
-			c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
-			info := &relaycommon.RelayInfo{
-				RelayFormat: tc.format,
-				IsStream:    true,
-				DisablePing: true,
-				ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "claude-test"},
-			}
-			input := "data: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-test\",\"usage\":{\"input_tokens\":12}}}\n\n"
-			body := claudeStreamClosePanic{Reader: strings.NewReader(input)}
-
-			usage, apiErr := tc.handler(c, &http.Response{Body: body}, info)
-
-			require.NotNil(t, apiErr)
-			assert.Equal(t, relaycommon.StreamPanicErrorCode, apiErr.GetErrorCode())
-			require.NotNil(t, usage)
-			assert.Equal(t, 12, usage.PromptTokens)
-			assert.NotContains(t, recorder.Body.String(), "response.completed")
-			assert.NotContains(t, recorder.Body.String(), "test upstream close panic")
-		})
-	}
-}
-
 func TestResponseOpenAI2ClaudeToolUseInputIsObject(t *testing.T) {
 	tests := []struct {
 		name string

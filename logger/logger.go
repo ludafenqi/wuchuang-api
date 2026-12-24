@@ -27,9 +27,8 @@ const (
 
 const maxLogCount = 1000000
 
-var logCount atomic.Int64
+var logCount atomic.Uint64
 var setupLogLock sync.Mutex
-var setupLogWorking atomic.Bool
 var currentLogPath string
 var currentLogPathMu sync.RWMutex
 var currentLogFile *os.File
@@ -40,17 +39,12 @@ func GetCurrentLogPath() string {
 	return currentLogPath
 }
 
-// SetupLogger returns the selected file for callers with a bounded lifetime.
-// Process-wide callers may leave it open; the next rotation closes it.
-func SetupLogger() io.Closer {
-	defer func() {
-		setupLogWorking.Store(false)
-	}()
+func SetupLogger() {
 	if *common.LogDir != "" {
 		ok := setupLogLock.TryLock()
 		if !ok {
 			log.Println(common.LogText("setup log is already working"))
-			return nil
+			return
 		}
 		defer func() {
 			setupLogLock.Unlock()
@@ -73,9 +67,7 @@ func SetupLogger() io.Closer {
 			_ = oldFile.Close()
 		}
 		common.LogWriterMu.Unlock()
-		return fd
 	}
-	return nil
 }
 
 func LogInfo(ctx context.Context, msg string) {
@@ -110,15 +102,17 @@ func logHelper(ctx context.Context, level string, msg string) {
 	}
 	now := time.Now()
 	common.LogWriterMu.RLock()
-	defer common.LogWriterMu.RUnlock()
 	writer := gin.DefaultErrorWriter
 	if level == loggerINFO {
 		writer = gin.DefaultWriter
 	}
 	_, _ = fmt.Fprintf(writer, "[%s] %v | %s | %s \n", level, now.Format("2006/01/02 - 15:04:05"), id, msg)
-	if logCount.Add(1) > maxLogCount && setupLogWorking.CompareAndSwap(false, true) {
-		logCount.Store(0)
+	common.LogWriterMu.RUnlock()
+	// Only the caller crossing the threshold starts rotation. Leave the
+	// count above the threshold until the writer has been replaced.
+	if logCount.Add(1) == maxLogCount+1 {
 		gopool.Go(func() {
+			defer logCount.Store(0)
 			SetupLogger()
 		})
 	}
