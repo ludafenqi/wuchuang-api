@@ -20,7 +20,6 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
-import { Footer } from '@/components/layout/components/footer'
 import { PageTransition } from '@/components/page-transition'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
@@ -300,7 +299,6 @@ export function Pricing() {
           )}
         </PageTransition>
       </div>
-      <Footer />
     </PublicLayout>
   )
 }
